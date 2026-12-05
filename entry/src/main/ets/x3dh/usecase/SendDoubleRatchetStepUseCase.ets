@@ -54,15 +54,10 @@ export class SendDoubleRatchetStepUseCase extends BaseUseCase<SendDoubleRatchetS
     }
 
     const lastRootKey = HexUtil.hexToBytes(sessionRecord.rootKey);
-    EncryptUtil.log(`$localUserId 根密钥:`, lastRootKey);
 
     const remoteDHKey = HexUtil.hexToBytes(sessionRecord.remoteDHKey);
     const localEphemeralPrivateKey = HexUtil.hexToBytes(sessionRecord.localEphemeralPrivateKey);
     const localEphemeralPublicKey = HexUtil.hexToBytes(sessionRecord.localEphemeralPublicKey);
-
-    EncryptUtil.log(`$localUserId 本地公钥:`, localEphemeralPublicKey);
-    EncryptUtil.log(`$localUserId DH 私钥:`, localEphemeralPrivateKey);
-    EncryptUtil.log(`$localUserId DH 公钥:`, remoteDHKey);
 
     // 发送链无需 DH 步进
     const newN: number = sessionRecord.N + 1;
@@ -77,8 +72,6 @@ export class SendDoubleRatchetStepUseCase extends BaseUseCase<SendDoubleRatchetS
       sessionRecord.N,
     );
     const newSendingChainKey = currentChainKey.getNextChainKey();
-
-    EncryptUtil.log(`$localUserId 发送链密钥:`, newSendingChainKey.getKey());
 
     // 更新会话记录
     await sessionRecordDao.update(
@@ -106,8 +99,6 @@ export class SendDoubleRatchetStepUseCase extends BaseUseCase<SendDoubleRatchetS
     const messageKeyBytes = messageKeyTriple[0];
     const macKeyBytes = messageKeyTriple[1];
     const ivBytes = messageKeyTriple[2];
-
-    EncryptUtil.logI(`$localUserId 发送 $remoteUserId 的消息密钥:`, messageKeyBytes);
 
     return new MessageKey(
       localUserId,

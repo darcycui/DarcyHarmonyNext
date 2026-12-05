@@ -84,9 +84,6 @@ export class TransportCipherUtil {
   static async encrypt(data: Uint8Array, key: Uint8Array, iv: Uint8Array, aad: Uint8Array): Promise<Uint8Array> {
     try {
       Log.log('TransformCryptoUtil.encryptSync 加密')
-      Log.log(`加密key: ${HexUtil.bytesToHex(key)}`)
-      Log.log(`加密IV: ${HexUtil.bytesToHex(iv)}`)
-      Log.log(`加密aad: ${HexUtil.bytesToHex(aad)}`)
       let symKey = TransportCipherUtil.convertKey(key)
       let gcmParams: cryptoFramework.GcmParamsSpec = {
         iv: { data: iv },
@@ -121,15 +118,12 @@ export class TransportCipherUtil {
   static async decrypt(data: Uint8Array, key: Uint8Array, aad: Uint8Array): Promise<Uint8Array> {
     try {
       Log.log('TransformCryptoUtil.decryptSync 解密')
-      Log.log(`解密key: ${HexUtil.bytesToHex(key)}`)
-      Log.log(`解密aad: ${HexUtil.bytesToHex(aad)}`)
       // Log.log(`解密data: ${HexUtil.bytesToHex(data)}`)
       let parts = TransportCipherUtil.splitAll(data)
       if (parts == null) {
         Log.error('TransformCryptoUtil.decrypt 异常: 数据长度不足')
         return new Uint8Array()
       }
-      Log.log(`解密IV: ${HexUtil.bytesToHex(parts.iv)}`)
       let symKey = TransportCipherUtil.convertKey(key)
       let gcmParams: cryptoFramework.GcmParamsSpec = {
         iv: { data: parts.iv },
@@ -162,8 +156,6 @@ export class TransportCipherUtil {
   static encryptSync(data: Uint8Array, key: Uint8Array, iv: Uint8Array, aad: Uint8Array): Uint8Array {
     try {
       Log.log('TransformCryptoUtil.encryptSync 加密')
-      Log.log(`加密key: ${HexUtil.bytesToHex(key)}`)
-      Log.log(`加密IV: ${HexUtil.bytesToHex(iv)}`)
       // Log.log(`加密aad: ${HexUtil.bytesToHex(aad)}`)
       // Log.log(`加密data: ${HexUtil.bytesToHex(data)}`)
       let symKey = TransportCipherUtil.convertKey(key)
@@ -200,15 +192,12 @@ export class TransportCipherUtil {
   static decryptSync(data: Uint8Array, key: Uint8Array, aad: Uint8Array): Uint8Array {
     try {
       Log.log('TransformCryptoUtil.decryptSync 解密')
-      Log.log(`解密key: ${HexUtil.bytesToHex(key)}`)
-      Log.log(`解密aad: ${HexUtil.bytesToHex(aad)}`)
       // Log.log(`解密data: ${HexUtil.bytesToHex(data)}`)
       let parts = TransportCipherUtil.splitAll(data)
       if (parts == null) {
         Log.error('TransformCryptoUtil.decryptSync 异常: 数据长度不足')
         return new Uint8Array()
       }
-      Log.log(`解密IV: ${HexUtil.bytesToHex(parts.iv)}`)
       let symKey = TransportCipherUtil.convertKey(key)
       let gcmParams: cryptoFramework.GcmParamsSpec = {
         iv: { data: parts.iv },

@@ -102,6 +102,9 @@ export default class ChatEntryViewModel extends BaseViewModel {
   // ─── Reducer（负责状态修改） ──────────────────────
   private reducer: ChatReducer = new ChatReducer();
 
+  /** 接收消息串行队列：防止多帧并发交错读写 Double Ratchet 会话状态 */
+  private receiveChain: Promise<void> = Promise.resolve();
+
   // ─── MVI dispatch 模式（统一入口） ────────────
   /**
    * 重写基类 dispatch 方法
@@ -191,7 +194,7 @@ export default class ChatEntryViewModel extends BaseViewModel {
       }
       // 5. STOMP 发送（等 RECEIPT 回调 onSendReceipt）
       this.socketRepository.sendPrivateMessage(stompMessage, messageKey);
-      Log.info(`[ChatEntryViewModel] 发送聊天消息成功: ${message}`);
+      Log.info('[ChatEntryViewModel] 发送聊天消息成功');
     });
   }
 
@@ -245,37 +248,46 @@ export default class ChatEntryViewModel extends BaseViewModel {
   }
 
   /**
-   * 处理收到的私聊消息：Double Ratchet 接收步进 → E2E 解密 → 落库 → 刷新 UI → 回送已读
+   * 处理收到的私聊消息：加入串行队列，保证多帧按序处理（不交错读写 Double Ratchet 会话）
    */
   private handleSocketMessage(message: STOMPMessage, headers: Record<string, string>,
     localUserId: number, targetId: number, targetName: string, currentUserName: string): void {
+    this.receiveChain = this.receiveChain
+      .then(() => this.processSocketMessage(message, headers, localUserId, targetId, targetName, currentUserName))
+      .catch((error: Error) => {
+        Log.error(`[ChatEntryViewModel] 处理收到消息失败: ${error.message}`);
+      });
+  }
+
+  /**
+   * 串行处理单条收到的私聊消息：Double Ratchet 接收步进 → E2E 解密 → 落库 → 刷新 UI → 回送已读
+   */
+  private async processSocketMessage(message: STOMPMessage, headers: Record<string, string>,
+    localUserId: number, targetId: number, targetName: string, currentUserName: string): Promise<void> {
     const headerMap: Map<string, string> = new Map();
     Object.keys(headers).forEach((key: string) => {
       headerMap.set(key, headers[key]);
     });
     const remoteKey: MessageKey = MessageKey.fromMap(headerMap);
-    this.receiveRatchetUseCase.execute({
+    const messageKey: MessageKey = await this.receiveRatchetUseCase.execute({
       localUserId: localUserId,
       remoteUserId: remoteKey.fromUserId,
       remoteDHKey: HexUtil.hexToBytes(remoteKey.dhPublicKey),
       msgId: message.msgId,
       N_KEY: remoteKey.nKey,
       PN_KEY: remoteKey.pnKey
-    }).then(async (messageKey: MessageKey) => {
-      const plainContent: string = MessageContentCipher.decryptContent(message.content, message.msgId, messageKey);
-      if (plainContent.length === 0) {
-        Log.error(`[ChatEntryViewModel] 收到消息但内容解密失败: msgId=${message.msgId}`);
-        return;
-      }
-      const item: ChatItem = await this.repository.saveReceivedMessage(
-        localUserId, remoteKey.fromUserId, currentUserName, targetName, plainContent, message.msgId, message.sendTime);
-      this.reducer.appendMessage(this.state, item);
-      // 回送已读状态（对齐 KMP handleReceiveMessage → sendMessageReadStatus）
-      const request = ChatSocketMapper.toReadStatusRequest(message, localUserId);
-      this.socketRepository.sendReadStatus(request, localUserId, remoteKey.fromUserId);
-    }).catch((error: Error) => {
-      Log.error(`[ChatEntryViewModel] 处理收到消息失败: ${error.message}`);
     });
+    const plainContent: string = MessageContentCipher.decryptContent(message.content, message.msgId, messageKey);
+    if (plainContent.length === 0) {
+      Log.error(`[ChatEntryViewModel] 收到消息但内容解密失败: msgId=${message.msgId}`);
+      return;
+    }
+    const item: ChatItem = await this.repository.saveReceivedMessage(
+      localUserId, remoteKey.fromUserId, currentUserName, targetName, plainContent, message.msgId, message.sendTime);
+    this.reducer.appendMessage(this.state, item);
+    // 回送已读状态（对齐 KMP handleReceiveMessage → sendMessageReadStatus）
+    const request = ChatSocketMapper.toReadStatusRequest(message, localUserId);
+    this.socketRepository.sendReadStatus(request, localUserId, remoteKey.fromUserId);
   }
 
   /**

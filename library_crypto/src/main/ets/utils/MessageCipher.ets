@@ -181,10 +181,6 @@ export class MessageCipher {
     try {
       Log.log('MessageCipher.encrypt 加密...')
       Log.log(`明文长度: ${data.length}`)
-      Log.log(`加密key: ${HexUtil.bytesToHex(key)}`)
-      Log.log(`加密nonce: ${HexUtil.bytesToHex(nonce)}`)
-      Log.log(`加密aad: ${HexUtil.bytesToHex(aad)}`)
-      Log.log(`加密macKey: ${HexUtil.bytesToHex(macKey)}`)
 
       // AES-GCM 加密：密文 = ciphertext + authTag
       const cipherWithTag = MessageCipher.aesGcmEncrypt(data, key, nonce, aad)
@@ -223,10 +219,6 @@ export class MessageCipher {
     try {
       Log.log('MessageCipher.decrypt 解密...')
       Log.log(`密文长度: ${data.length}`)
-      Log.log(`解密key: ${HexUtil.bytesToHex(key)}`)
-      Log.log(`解密nonce: ${HexUtil.bytesToHex(nonce)}`)
-      Log.log(`解密aad: ${HexUtil.bytesToHex(aad)}`)
-      Log.log(`解密macKey: ${HexUtil.bytesToHex(macKey)}`)
 
       // 数据长度校验：至少 HMAC(32) + GCM Tag(16) = 48
       if (data.length < MessageCipher.HMAC_LENGTH + MessageCipher.TAG_LENGTH) {
@@ -275,10 +267,6 @@ export class MessageCipher {
     try {
       Log.log('MessageCipher.encryptSync 加密...')
       Log.log(`明文长度: ${data.length}`)
-      Log.log(`加密key: ${HexUtil.bytesToHex(key)}`)
-      Log.log(`加密nonce: ${HexUtil.bytesToHex(nonce)}`)
-      Log.log(`加密aad: ${HexUtil.bytesToHex(aad)}`)
-      Log.log(`加密macKey: ${HexUtil.bytesToHex(macKey)}`)
 
       // AES-GCM 加密
       const cipherWithTag = MessageCipher.aesGcmEncrypt(data, key, nonce, aad)
@@ -317,10 +305,6 @@ export class MessageCipher {
     try {
       Log.log('MessageCipher.decryptSync 解密...')
       Log.log(`密文长度: ${data.length}`)
-      Log.log(`解密key: ${HexUtil.bytesToHex(key)}`)
-      Log.log(`解密nonce: ${HexUtil.bytesToHex(nonce)}`)
-      Log.log(`解密aad: ${HexUtil.bytesToHex(aad)}`)
-      Log.log(`解密macKey: ${HexUtil.bytesToHex(macKey)}`)
 
       // 数据长度校验
       if (data.length < MessageCipher.HMAC_LENGTH + MessageCipher.TAG_LENGTH) {

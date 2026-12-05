@@ -138,10 +138,6 @@ export class ReceiveDoubleRatchetStepUseCase extends BaseUseCase<ReceiveDoubleRa
         skippedKey.iv,
       );
 
-      Log.log(`消息密钥:${messageKey.messageKey}`);
-      Log.log(`MAC密钥:${messageKey.macKey}`);
-      Log.log(`IV:${messageKey.iv}`);
-
       return messageKey;
     } else {
       Log.warn(`$localUserId 消息已过期或重复，且无缓存密钥 索引:$N`);
@@ -174,16 +170,12 @@ export class ReceiveDoubleRatchetStepUseCase extends BaseUseCase<ReceiveDoubleRa
 
     Log.warn(`$localUserId DH 棘轮步进开始`);
     Log.log(`$localUserId 对方发送链信息: N=$N, PN=$PN`);
-    EncryptUtil.log(`$localUserId 本地公钥:`, localEphemeralPublicKey);
-    EncryptUtil.log(`$localUserId DH 私钥:`, localEphemeralPrivateKey);
-    EncryptUtil.log(`$localUserId DH 公钥:`, remoteDHKey);
 
     // 计算新的 DH 共享密钥
     const receivingNewDHSharedSecret = await ECCExchangeUtil.getSharedSecretByUintArrays(
       localEphemeralPrivateKey, remoteDHKey,
     );
-    Log.log(`$localUserId DH 棘轮步进完成 ${HexUtil.bytesToHex(receivingNewDHSharedSecret)}`);
-    EncryptUtil.log(`$localUserId 根密钥(旧):`, lastRootKey);
+    Log.log(`$localUserId DH 棘轮步进完成`);
 
     // HKDF 派生新的根密钥和接收链密钥
     const receivingDHRatchetResult = hkdf.deriveSecrets(
@@ -195,10 +187,8 @@ export class ReceiveDoubleRatchetStepUseCase extends BaseUseCase<ReceiveDoubleRa
 
     const receivingPair = EncryptUtil.splitArray64(receivingDHRatchetResult, 32);
     const receivingNewRootKey = receivingPair[0];
-    EncryptUtil.log(`$localUserId 根密钥(新):`, receivingNewRootKey);
 
     const receivingNewChainKey = receivingPair[1];
-    EncryptUtil.log(`$localUserId 接收链初始化密钥:`, receivingNewChainKey);
 
     let currentReceiverChainKey = new ChainKey(receivingNewChainKey, 0);
 
@@ -215,16 +205,11 @@ export class ReceiveDoubleRatchetStepUseCase extends BaseUseCase<ReceiveDoubleRa
 
     // 演进接收链获取消息密钥
     const receiverChain = currentReceiverChainKey.getNextChainKey();
-    EncryptUtil.log(`$localUserId 接收链密钥:`, receiverChain.getKey());
 
     const messageKeyTriple = receiverChain.getMessageKeyTriple();
     const messageKeyBytes = messageKeyTriple[0];
     const macKeyBytes = messageKeyTriple[1];
     const ivBytes = messageKeyTriple[2];
-
-    EncryptUtil.logI(`$localUserId 接收 $remoteUserId 的消息密钥:`, messageKeyBytes);
-    EncryptUtil.logI(`$localUserId 接收 $remoteUserId 的MAC密钥:`, macKeyBytes);
-    EncryptUtil.logI(`$localUserId 接收 $remoteUserId 的IV:`, ivBytes);
 
     const messageKey = new MessageKey(
       remoteUserId,
@@ -267,15 +252,10 @@ export class ReceiveDoubleRatchetStepUseCase extends BaseUseCase<ReceiveDoubleRa
     const newLocalEphemeralPrivateKey = (ECCExchangeUtil.getPriKeyBytes(localEphemeralKey!.priKey));
     const newLocalEphemeralPublicKey = (ECCExchangeUtil.getPubKeyBytes(localEphemeralKey!.pubKey));
 
-    EncryptUtil.log(`$localUserId 本地新公钥:`, newLocalEphemeralPublicKey);
-    EncryptUtil.log(`$localUserId DH 新私钥:`, newLocalEphemeralPrivateKey);
-    EncryptUtil.log(`$localUserId DH 公钥:`, remoteDHKey);
-
     const sendingNewDHSharedSecret = await ECCExchangeUtil.getSharedSecretByUintArrays(
       newLocalEphemeralPrivateKey, remoteDHKey,
     );
-    Log.warn(`$localUserId DH 棘轮步进完成 ${HexUtil.bytesToHex(sendingNewDHSharedSecret)}`);
-    EncryptUtil.log(`$localUserId 根密钥(旧):`, receivingNewRootKey);
+    Log.warn(`$localUserId DH 棘轮步进完成`);
 
     // HKDF 派生发送链
     const sendingDHRatchetResult = hkdf.deriveSecrets(
@@ -287,13 +267,10 @@ export class ReceiveDoubleRatchetStepUseCase extends BaseUseCase<ReceiveDoubleRa
 
     const sendingPair = EncryptUtil.splitArray64(sendingDHRatchetResult, 32);
     const sendingNewRootKey = sendingPair[0];
-    EncryptUtil.log(`$localUserId 根密钥(新):`, sendingNewRootKey);
 
     const sendingNewChainKey = sendingPair[1];
-    EncryptUtil.log(`$localUserId 发送链初始化密钥:`, sendingNewChainKey);
 
     const senderChain = new ChainKey(sendingNewChainKey, 0);
-    EncryptUtil.log(`$localUserId 发送链密钥:`, senderChain.getKey());
 
     // 更新会话记录（发送链状态）
     await this.sessionRecordDao.update(
@@ -356,22 +333,13 @@ export class ReceiveDoubleRatchetStepUseCase extends BaseUseCase<ReceiveDoubleRa
     const localEphemeralPrivateKey = HexUtil.hexToBytes(sessionRecord.localEphemeralPrivateKey);
     const localEphemeralPublicKey = HexUtil.hexToBytes(sessionRecord.localEphemeralPublicKey);
 
-    EncryptUtil.log(`$localUserId 本地公钥:`, localEphemeralPublicKey);
-    EncryptUtil.log(`$localUserId DH 私钥:`, localEphemeralPrivateKey);
-    EncryptUtil.log(`$localUserId DH 公钥:`, remoteDHKey);
-
     // 演进接收链获取消息密钥
     const newReceivingChainKey = currentReceivingChainKey.getNextChainKey();
-    EncryptUtil.log(`$localUserId 接收链密钥:`, newReceivingChainKey.getKey());
 
     const messageKeyTriple = newReceivingChainKey.getMessageKeyTriple();
     const messageKeyBytes = messageKeyTriple[0];
     const macKeyBytes = messageKeyTriple[1];
     const ivBytes = messageKeyTriple[2];
-
-    EncryptUtil.logI(`$localUserId 接收 $remoteUserId 的消息密钥:`, messageKeyBytes);
-    EncryptUtil.logI(`$localUserId 接收 $remoteUserId 的MAC密钥:`, macKeyBytes);
-    EncryptUtil.logI(`$localUserId 接收 $remoteUserId 的IV:`, ivBytes);
 
     const messageKey = new MessageKey(
       remoteUserId,
@@ -472,8 +440,7 @@ export class ReceiveDoubleRatchetStepUseCase extends BaseUseCase<ReceiveDoubleRa
       skippedEntities.push(entity);
 
       Log.log(
-        `$localUserId 缓存跳过密钥 - DH:${dhPublicKey.substring(0, 16)}... ` +
-        `messageKey:${HexUtil.bytesToHex(messageKey).substring(0, 16)}..., 索引:${chainKey.getIndex()}`,
+        `$localUserId 缓存跳过密钥 - DH:${dhPublicKey.substring(0, 16)}..., 索引:${chainKey.getIndex()}`,
       );
     }
 
