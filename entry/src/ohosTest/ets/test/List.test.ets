@@ -11,6 +11,8 @@ import base64UtilTest from 'static_library_common/src/ohosTest/ets/test/Base64Ut
 // library_network（HAR）的仪器化测试套件：真实 WS/HTTP 依赖真机或模拟器，由宿主 HAP（entry）聚合执行
 import stompClientTest from 'library_network/src/ohosTest/ets/test/StompClient.test';
 import stompCipherUtilInstrumentedTest from 'library_network/src/ohosTest/ets/test/StompCipherUtil.test';
+// entry 聊天 STOMP 编解码仪器化测试：真实加解密 API 在本地单测中为桩实现
+import chatSocketCodecTest from './ChatSocketCodec.test';
 
 export default function testsuite() {
   // abilityTest();
@@ -23,4 +25,5 @@ export default function testsuite() {
   messageContentCipherTest();
   stompCipherUtilInstrumentedTest();
   stompClientTest();
+  chatSocketCodecTest();
 }
