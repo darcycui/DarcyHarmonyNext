@@ -6,8 +6,9 @@
  * 架构流向：
  *   UseCase → ChatRepository → PrivateMessageDao → RdbStore
  */
-import { BaseRepository, Log, UUIDUtil } from 'static_library_common';
+import { BaseRepository, Log } from 'static_library_common';
 import { DarcyIMDatabase, PrivateMessageEntity } from 'library_database';
+import { MessageKey } from 'library_crypto/src/main/ets/x3dh/model/MessageKey';
 import { ChatItem } from '../../../../models/ui/im/ChatItem';
 
 /** 文本消息类型 */
@@ -48,20 +49,50 @@ export class ChatRepository extends BaseRepository {
    * @param targetId - 聊天对象用户 ID
    * @param currentUserName - 当前登录用户展示名
    * @param message - 消息内容
+   * @param msgId - 消息 ID（与 STOMP 帧保持一致）
+   * @param messageKey - Double Ratchet 派生的消息密钥（落库协商字段）
    * @returns 写入成功后生成的消息
    */
   async sendMessage(currentUserId: number, targetId: number, currentUserName: string,
-    message: string): Promise<ChatItem> {
+    message: string, msgId: string, messageKey: MessageKey): Promise<ChatItem> {
     return this.safeCall(async () => {
       const now: string = Date.now().toString();
       const entity: PrivateMessageEntity = new PrivateMessageEntity(
         0,
-        UUIDUtil.generateMessageId(),
+        msgId,
         currentUserId,
         targetId,
         message,
         MESSAGE_TYPE_TEXT,
         now,
+        now,
+        messageKey.dhPublicKey,
+        messageKey.nKey,
+        messageKey.pnKey
+      );
+      const dao = await DarcyIMDatabase.getInstance().getPrivateMessageDao();
+      const rowId: number = await dao.insert(entity);
+      entity.id = rowId;
+      Log.info(`[ChatRepository] 发送聊天消息成功: rowId=${rowId}, targetId=${targetId}`);
+      return this.toChatItem(entity, currentUserId, currentUserName, '');
+    });
+  }
+
+  /**
+   * 保存收到的消息（内容为 E2E 解密后的明文）
+   */
+  async saveReceivedMessage(currentUserId: number, targetId: number, currentUserName: string,
+    targetName: string, message: string, msgId: string, sendTime: string): Promise<ChatItem> {
+    return this.safeCall(async () => {
+      const now: string = Date.now().toString();
+      const entity: PrivateMessageEntity = new PrivateMessageEntity(
+        0,
+        msgId,
+        targetId,
+        currentUserId,
+        message,
+        MESSAGE_TYPE_TEXT,
+        sendTime.length > 0 ? sendTime : now,
         now,
         '',
         0,
@@ -70,8 +101,8 @@ export class ChatRepository extends BaseRepository {
       const dao = await DarcyIMDatabase.getInstance().getPrivateMessageDao();
       const rowId: number = await dao.insert(entity);
       entity.id = rowId;
-      Log.info(`[ChatRepository] 发送聊天消息成功: rowId=${rowId}, targetId=${targetId}`);
-      return this.toChatItem(entity, currentUserId, currentUserName, '');
+      Log.info(`[ChatRepository] 保存收到的消息成功: rowId=${rowId}, from=${targetId}`);
+      return this.toChatItem(entity, currentUserId, currentUserName, targetName);
     });
   }
 

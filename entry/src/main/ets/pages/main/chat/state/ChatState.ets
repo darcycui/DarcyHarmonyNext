@@ -13,4 +13,6 @@ export default class ChatState implements IState {
   @Trace screenState: ScreenState = new ScreenState();
   /** 聊天消息列表 */
   @Trace messages: ChatItem[] = [];
+  /** STOMP 连接状态 */
+  @Trace socketConnected: boolean = false;
 }

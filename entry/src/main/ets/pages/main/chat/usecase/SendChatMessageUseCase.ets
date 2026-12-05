@@ -5,6 +5,7 @@
  *   ChatEntryViewModel → SendChatMessageUseCase → ChatRepository
  */
 import { BaseUseCase } from 'static_library_common';
+import { MessageKey } from 'library_crypto/src/main/ets/x3dh/model/MessageKey';
 import { ChatItem } from '../../../../models/ui/im/ChatItem';
 import { ChatRepository } from '../repository/ChatRepository';
 
@@ -20,6 +21,10 @@ export interface SendChatMessageParams {
   currentUserName: string;
   /** 消息内容 */
   message: string;
+  /** 消息 ID（与 STOMP 帧保持一致） */
+  msgId: string;
+  /** Double Ratchet 派生的消息密钥 */
+  messageKey: MessageKey;
 }
 
 export class SendChatMessageUseCase extends BaseUseCase<SendChatMessageParams, ChatItem> {
@@ -45,7 +50,9 @@ export class SendChatMessageUseCase extends BaseUseCase<SendChatMessageParams, C
       params.currentUserId,
       params.targetId,
       params.currentUserName,
-      params.message.trim()
+      params.message.trim(),
+      params.msgId,
+      params.messageKey
     );
   }
 }

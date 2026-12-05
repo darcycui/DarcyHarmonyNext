@@ -37,4 +37,11 @@ export default class ChatReducer implements IReducer {
   clearFields(state: ChatState): void {
     state.messages = [];
   }
+
+  /**
+   * 更新 STOMP 连接状态
+   */
+  setSocketConnected(state: ChatState, connected: boolean): void {
+    state.socketConnected = connected;
+  }
 }

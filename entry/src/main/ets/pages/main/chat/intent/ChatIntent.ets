@@ -47,3 +47,25 @@ export class SendChatMessageIntent extends ChatIntent {
     this.targetName = targetName;
   }
 }
+
+/**
+ * 建立聊天 STOMP 连接 Intent
+ * 页面加载消息后触发
+ */
+export class ConnectChatSocketIntent extends ChatIntent {
+  targetId: number;
+  targetName: string;
+
+  constructor(targetId: number, targetName: string) {
+    super();
+    this.targetId = targetId;
+    this.targetName = targetName;
+  }
+}
+
+/**
+ * 断开聊天 STOMP 连接 Intent
+ * 页面销毁时触发
+ */
+export class DisconnectChatSocketIntent extends ChatIntent {
+}

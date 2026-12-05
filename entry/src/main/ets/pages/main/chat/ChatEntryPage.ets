@@ -3,7 +3,7 @@ import { ChatItem } from '../../../models/ui/im/ChatItem';
 import { ChatItemComponent } from './views/ChatItemComponent';
 import { ChatDataSource } from './datasource/ChatDataSource';
 import ChatEntryViewModel from './viewmodel/ChatEntryViewModel';
-import { LoadChatMessagesIntent, SendChatMessageIntent } from './intent/ChatIntent';
+import { DisconnectChatSocketIntent, LoadChatMessagesIntent, SendChatMessageIntent } from './intent/ChatIntent';
 import { window } from '@kit.ArkUI';
 import { PAGE_USER_INFO } from '../../PageName';
 
@@ -134,5 +134,6 @@ export struct ChatEntryPage {
 
   aboutToDisappear(): void {
     Log.error(`-->ChatEntryPage aboutToDisappear`)
+    this.viewModel.dispatch(new DisconnectChatSocketIntent())
   }
 }
