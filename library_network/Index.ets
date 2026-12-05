@@ -63,6 +63,10 @@ export { JsonParser } from './src/main/ets/network/parser/JsonParser'
 // ---------- WebSocket ----------
 export { self, other, WSS_URL, connectWS, sendWS, closeWS } from './src/main/ets/network/websocket/WebSocket'
 export { startHeartbeat, stopHeartbeat } from './src/main/ets/network/websocket/Heartbeat'
+export { Websockets } from './src/main/ets/network/websocket/server/Websockets'
+export { StompClient } from './src/main/ets/network/websocket/stomp/StompClient'
+export { StompClientConfig, StompIncomingMessage, StompMessageHandler, StompReceipt, StompReceiptHandler } from './src/main/ets/network/websocket/stomp/StompClient'
+export { StompFrame, StompFrameCodec, StompFrameParser } from './src/main/ets/network/websocket/stomp/StompFrame'
 
 // ---------- Utils ----------
 // ---------- Models ----------

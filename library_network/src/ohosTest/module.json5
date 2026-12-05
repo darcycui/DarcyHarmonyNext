@@ -1,6 +1,6 @@
 {
   "module": {
-    "name": "library_login_test",
+    "name": "library_network",
     "type": "feature",
     "deviceTypes": [
       "phone",
@@ -8,6 +8,14 @@
       "2in1"
     ],
     "deliveryWithInstall": true,
-    "installationFree": false
+    "installationFree": false,
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.INTERNET",
+        "usedScene": {
+          "when": "always"
+        }
+      }
+    ]
   }
 }
