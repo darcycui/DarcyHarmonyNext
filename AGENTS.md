@@ -22,7 +22,7 @@
 ```
 DarcyHarmonyNext/
 ├── AppScope/              # 应用级配置（app.json5：bundleName/版本/图标/应用名）
-├── entry/                 # 主 HAP（入口；115 个 @Entry 页面 / 224 个 .ets）
+├── entry/                 # 主 HAP（入口；115 个 @Entry 页面 / 227 个 .ets）
 ├── static_library_common/ # HAR 公共底座（MVI 基类、工具类、BaseUIAbility/BaseAbilityState）
 ├── shared_library_context/# HSP 动态库（共享上下文/资源，packageType: InterfaceHar）
 ├── library_camera/        # HAR 相机（SaveButton 安全控件拍照）
@@ -478,7 +478,7 @@ ohpm install
 - 页面：`ChatEntryPage.ets`（聊天详情）、`UserInfoPage.ets`（用户信息）。
 - `intent/ChatIntent.ets`、`state/ChatState.ets`、`reducer/ChatReducer.ets`、`viewmodel/ChatEntryViewModel.ets`、`repository/ChatRepository.ets`。
 - STOMP 聊天链路：`repository/ChatSocketRepository.ets`（连接/订阅/收发编排，复用 library_network 的 `StompClient`）、`repository/ChatSocketCodec.ets`（帧体传输加解密 + JSON 编解码）、`repository/ChatSocketMapper.ets`（SEND 帧头、`STOMPMessage`、已读状态纯逻辑映射）。
-- 链路时序：`ChatEntryPage` 消息加载后经 `ConnectChatSocketIntent` 建连并订阅 `/user/queue/message`、`/user/queue/message/read`、`/topic/message`；收到消息后 `saveReceivedMessage` 落库并回送已读状态；`aboutToDisappear` 发送 `DisconnectChatSocketIntent` 断开；连接状态记录在 `ChatState.socketConnected`。
+- 链路时序：`ChatEntryPage` 消息加载后经 `ConnectChatSocketIntent` 建连并订阅 `/user/queue/message`、`/user/queue/message/read`、`/topic/message`（订阅已建立，主题消息业务不在范围）；收到消息后 `saveReceivedMessage` 落库并回送已读状态；`aboutToDisappear` 发送 `DisconnectChatSocketIntent` 断开；连接状态记录在 `ChatState.socketConnected`。
 - `usecase/LoadChatMessagesUseCase.ets`、`usecase/SendChatMessageUseCase.ets`；`datasource/ChatDataSource.ets`、`views/ChatItemComponent.ets`。
 
 **contact/**（22）
