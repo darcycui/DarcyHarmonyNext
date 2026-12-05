@@ -8,11 +8,12 @@
  *     → Reducer 修改 @Trace 属性触发 UI 重渲染
  */
 import { BaseViewModel, Log } from 'static_library_common';
+import { UserManager } from 'library_login';
 import { ChatItem } from '../../../../models/ui/im/ChatItem';
 import ChatState from '../state/ChatState';
 import ChatReducer from '../reducer/ChatReducer';
 import { ChatRepository } from '../repository/ChatRepository';
-import { LoadChatMessagesUseCase } from '../usecase/LoadChatMessagesUseCase';
+import { LoadChatMessagesUseCase, LoadChatMessagesParams } from '../usecase/LoadChatMessagesUseCase';
 import { SendChatMessageUseCase, SendChatMessageParams } from '../usecase/SendChatMessageUseCase';
 import { ChatIntent, LoadChatMessagesIntent, SendChatMessageIntent } from '../intent/ChatIntent';
 
@@ -37,9 +38,9 @@ export default class ChatEntryViewModel extends BaseViewModel {
    */
   async dispatch(intent: ChatIntent): Promise<void> {
     if (intent instanceof LoadChatMessagesIntent) {
-      await this.loadMessages();
+      await this.loadMessages(intent.targetId, intent.targetName);
     } else if (intent instanceof SendChatMessageIntent) {
-      await this.sendMessage(intent.message);
+      await this.sendMessage(intent.message, intent.targetId, intent.targetName);
     } else {
       Log.warn(`[ChatEntryViewModel] 未处理的 Intent: ${intent}`);
     }
@@ -49,10 +50,21 @@ export default class ChatEntryViewModel extends BaseViewModel {
 
   /**
    * 加载聊天消息
+   *
+   * @param targetId - 聊天对象用户 ID
+   * @param targetName - 聊天对象展示名
    */
-  async loadMessages(): Promise<void> {
+  async loadMessages(targetId: number, targetName: string): Promise<void> {
     await this.safeLoad(this.state.screenState, async () => {
-      const result: ChatItem[] = await this.loadChatMessagesUseCase.execute();
+      const currentUser = UserManager.getUserSync();
+      const currentUserName: string = currentUser.nickname || currentUser.username;
+      const params: LoadChatMessagesParams = {
+        currentUserId: currentUser.id,
+        targetId: targetId,
+        currentUserName: currentUserName,
+        targetName: targetName
+      };
+      const result: ChatItem[] = await this.loadChatMessagesUseCase.execute(params);
       Log.info(`[ChatEntryViewModel] 加载聊天消息成功: ${result.length} 条`);
       this.reducer.setMessages(this.state, result);
     });
@@ -62,10 +74,19 @@ export default class ChatEntryViewModel extends BaseViewModel {
    * 发送聊天消息
    *
    * @param message - 消息内容
+   * @param targetId - 聊天对象用户 ID
+   * @param targetName - 聊天对象展示名
    */
-  async sendMessage(message: string): Promise<void> {
+  async sendMessage(message: string, targetId: number, targetName: string): Promise<void> {
     await this.safeLoad(this.state.screenState, async () => {
-      const params: SendChatMessageParams = { message };
+      const currentUser = UserManager.getUserSync();
+      const currentUserName: string = currentUser.nickname || currentUser.username;
+      const params: SendChatMessageParams = {
+        currentUserId: currentUser.id,
+        targetId: targetId,
+        currentUserName: currentUserName,
+        message: message
+      };
       const result: ChatItem = await this.sendChatMessageUseCase.execute(params);
       Log.info(`[ChatEntryViewModel] 发送聊天消息成功: ${result.message}`);
       this.reducer.appendMessage(this.state, result);

@@ -12,6 +12,12 @@ import { ChatRepository } from '../repository/ChatRepository';
  * 发送聊天消息入参
  */
 export interface SendChatMessageParams {
+  /** 当前登录用户 ID */
+  currentUserId: number;
+  /** 聊天对象用户 ID */
+  targetId: number;
+  /** 当前登录用户展示名 */
+  currentUserName: string;
   /** 消息内容 */
   message: string;
 }
@@ -25,10 +31,21 @@ export class SendChatMessageUseCase extends BaseUseCase<SendChatMessageParams, C
   }
 
   async execute(params: SendChatMessageParams): Promise<ChatItem> {
+    if (params.currentUserId <= 0) {
+      throw new Error('当前用户未登录');
+    }
+    if (params.targetId <= 0) {
+      throw new Error('聊天对象无效');
+    }
     if (!params.message || params.message.trim().length === 0) {
       throw new Error('消息内容不能为空');
     }
 
-    return this.repository.sendMessage(params.message.trim());
+    return this.repository.sendMessage(
+      params.currentUserId,
+      params.targetId,
+      params.currentUserName,
+      params.message.trim()
+    );
   }
 }

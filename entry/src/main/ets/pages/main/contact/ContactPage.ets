@@ -41,6 +41,7 @@ export struct ContactPage {
       const conversationId = this.viewModel.state.createdConversationId;
       NavigationUtil.startPage(this.pathStack, PAGE_CHAT_ENTRY, {
         'conversationId': conversationId,
+        'targetId': item.friend.id.toString(),
         'userName': this.getFriendName(item)
       });
     } else {

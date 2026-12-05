@@ -106,6 +106,7 @@ export struct ConversationListPage {
             .onClick(() => {
               NavigationUtil.startPage(this.pathStack, PAGE_CHAT_ENTRY, {
                 'conversationId': item.conversationId,
+                'targetId': item.target.id.toString(),
                 'userName': item.target.nickname || item.target.username
               })
             })

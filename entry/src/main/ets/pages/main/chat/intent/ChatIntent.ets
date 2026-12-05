@@ -16,6 +16,16 @@ export class ChatIntent implements IIntent {
  * 页面初始化时触发
  */
 export class LoadChatMessagesIntent extends ChatIntent {
+  /** 聊天对象用户 ID */
+  targetId: number;
+  /** 聊天对象展示名 */
+  targetName: string;
+
+  constructor(targetId: number, targetName: string) {
+    super();
+    this.targetId = targetId;
+    this.targetName = targetName;
+  }
 }
 
 /**
@@ -25,9 +35,15 @@ export class LoadChatMessagesIntent extends ChatIntent {
 export class SendChatMessageIntent extends ChatIntent {
   /** 消息内容 */
   message: string;
+  /** 聊天对象用户 ID */
+  targetId: number;
+  /** 聊天对象展示名 */
+  targetName: string;
 
-  constructor(message: string) {
+  constructor(message: string, targetId: number, targetName: string) {
     super();
     this.message = message;
+    this.targetId = targetId;
+    this.targetName = targetName;
   }
 }

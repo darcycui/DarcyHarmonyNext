@@ -1,7 +1,10 @@
 @Observed
 export class ChatItem {
+  /**
+   * 是否为当前登录用户发送的消息
+   */
   public isSelf(): boolean {
-    return this.id === 101;
+    return this._self;
   }
 
   private _id: number;
@@ -44,10 +47,13 @@ export class ChatItem {
     return this._time;
   }
 
-  constructor(id: number, from: string, message: string) {
+  private _self: boolean;
+
+  constructor(id: number, from: string, message: string, time?: string, self?: boolean) {
     this._id = id;
     this._from = from;
     this._message = message;
-    this._time = new Date().toLocaleTimeString();
+    this._time = time !== undefined && time.length > 0 ? time : new Date().toLocaleTimeString();
+    this._self = self === true;
   }
 }

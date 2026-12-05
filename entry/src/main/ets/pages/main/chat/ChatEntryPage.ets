@@ -30,6 +30,9 @@ export struct ChatEntryPage {
 
   // 路由参数
   pageParam: Map<string, string> = new Map();
+  // 聊天对象
+  private targetId: number = 0;
+  private targetName: string = '';
   private scroller: Scroller = new Scroller()
 
   @Monitor('viewModel.state.messages')
@@ -43,7 +46,6 @@ export struct ChatEntryPage {
 
   aboutToAppear(): void {
     Log.log(`-->ChatEntryPage aboutToAppear`)
-    this.viewModel.dispatch(new LoadChatMessagesIntent())
     // 监听软键盘弹出、收起
     let currentWindow = window.getLastWindow(this.getUIContext().getHostContext())
     currentWindow.then(window => {
@@ -67,7 +69,7 @@ export struct ChatEntryPage {
       ToastUtil.showToast(this.getUIContext(), '请输入发送内容')
       return
     }
-    await this.viewModel.dispatch(new SendChatMessageIntent(content))
+    await this.viewModel.dispatch(new SendChatMessageIntent(content, this.targetId, this.targetName))
     if (this.viewModel.state.screenState.isError) {
       ToastUtil.showToast(this.getUIContext(), `发送失败: ${this.viewModel.state.screenState.errorMessage}`)
       return
@@ -79,18 +81,6 @@ export struct ChatEntryPage {
   build() {
     NavDestination() {
       Column() {
-        Stack() {
-          Text(this.message)
-            .fontSize(20)
-            .fontColor(Color.Black)
-          Row() {
-            Image($r("app.media.mouse")).width(34).height(34).margin({ left: 16 })
-              .onClick(() => {
-                ToastUtil.showToast(this.getUIContext(), '头像')
-              })
-          }.width('100%')
-        }.width('100%').height(60).backgroundColor(Color.Blue)
-
         List({ scroller: this.scroller }) {
           LazyForEach(this.lazyChatDataSource, (item: ChatItem, index: number) => {
             ListItem() {
@@ -113,7 +103,7 @@ export struct ChatEntryPage {
             .onClick(() => {
               this.sendMessage()
             })
-        }.width('100%').height(50).backgroundColor(Color.Blue)
+        }.width('100%').height(50).backgroundColor(Color.Gray)
       }
       .height('100%')
       .width('100%')
@@ -123,6 +113,14 @@ export struct ChatEntryPage {
       this.pathStack = context.pathStack
       this.pageParam = context.pathInfo.param as Map<string, string>
       Log.info(`ChatEntryPage pageParam: ${JSON.stringify(this.pageParam)}`)
+      this.targetName = this.pageParam['userName'] ?? ''
+      const targetIdValue: number = Number(this.pageParam['targetId'] ?? '')
+      this.targetId = targetIdValue > 0 ? targetIdValue : 0
+      if (this.targetId > 0) {
+        this.viewModel.dispatch(new LoadChatMessagesIntent(this.targetId, this.targetName))
+      } else {
+        Log.error(`ChatEntryPage 缺少有效的 targetId，无法加载聊天消息`)
+      }
     })
   }
 
