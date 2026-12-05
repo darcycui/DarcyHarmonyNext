@@ -17,13 +17,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 模块结构与依赖
 
-- `entry/`：主 HAP，全部演示页面与 IM 主功能（`pages/main/*`，MVI）所在地，224 个 .ets、115 个 `@Entry`。
+- `entry/`：主 HAP，全部演示页面与 IM 主功能（`pages/main/*`，MVI）所在地，227 个 .ets、115 个 `@Entry`。
 - `static_library_common/`：公共静态库 HAR（所有模块的底座）。`Index.ets` 是其 barrel 导出（Log/HiLog/InitCommon/NavigationUtil/RouterHelper/AbilityUtil/ToastUtil/BasicDataSource/静态演示组件/`base/mvvm/` MVI 基类等）。`InitCommon.init()` 需在各 AbilityStage/Ability 的 `onCreate` 调用一次。
 - `shared_library_context/`：HSP 动态库（共享上下文，`packageType: InterfaceHar`）。
 - `library_camera/`：HAR，相机拍照（`SaveButton` 安全控件保存照片）。
 - `library_napi/`：HAR + C++ 原生（`src/main/cpp/`，CMake 编 `library_napi.so`），TS 包装在 `ets/napi/`，演示 N-API 与 C/C++ 调用。
-- `library_network/`：HAR，网络封装（HTTP/证书锁定/拦截器/WebSocket/STOMP/DTO），entry 与 library_login 均依赖。
-- `library_crypto/`：HAR，加解密（`TransportCipherUtil` 传输 AES-256-GCM、`MessageCipher` 消息加解密、`ECCExchangeUtil` X25519、HKDF/ChainKey 链密钥），barrel 导出在 `Index.ets`。
+- `library_network/`：HAR，网络封装（HTTP/证书锁定/拦截器/WebSocket/STOMP/DTO），含 `StompDestinations` 目的地址常量与 `StompCipherUtil` 帧体加解密（AAD 前缀 `WS:`），entry 与 library_login 均依赖。
+- `library_crypto/`：HAR，加解密（`TransportCipherUtil` 传输 AES-256-GCM、`MessageCipher` 消息加解密、`MessageContentCipher` 消息内容 E2E、`ECCExchangeUtil` X25519、HKDF/ChainKey 链密钥），barrel 导出在 `Index.ets`。
 - `library_login/`：HAR，登录/注册（MVI）+ X3DH 密钥生成，路由名 `pages/static/login/LoginPage`、`pages/static/login/RegisterPage`。
 - `library_database/`：HAR，SQLite 关系型数据库（`DarcyIMDatabase` + DAO/实体）。
 - `HarmonyNext/`：ArkTS/状态管理/多线程/持久化等学习笔记（markdown），改代码前先查对应笔记。
@@ -37,6 +37,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 启动页 `pages/HomePage.ets`：`@Provider('HomePathStack')` 提供根导航栈，`aboutToAppear` 自动跳转登录页 `PAGE_LOGIN`。
 - 主界面 `pages/Index.ets`：登录成功后进入，`Navigation` 包裹 `Tabs`，3 个 Tab = `ConversationListPage`（会话）/ `ContactPage`（联系人）/ `MinePage`（我的）。根 Navigation 栈通过 `@Consumer('HomePathStack')` 复用（`onReady` 中取 `context.pathStack`）。
 - 演示菜单 `pages/StartPage.ets`（从 MinePage 进入）：遍历 `pageNameArray: ItemBean[]`（41 个入口，`ItemBean = {pageName 常量, string 资源}`）渲染按钮。
+- 聊天页 `pages/main/chat/ChatEntryPage.ets`：离开时派发 `DisconnectChatSocketIntent`，加载消息后经 `ConnectChatSocketIntent` 建立 STOMP 连接并订阅用户队列。STOMP 链路分三层：`ChatSocketRepository`（连接/订阅/收发编排，复用 `StompClient`）→ `ChatSocketCodec`（帧体传输加解密 + JSON 编解码）→ `ChatSocketMapper`（SEND 帧头/`STOMPMessage`/已读状态纯逻辑映射），业务编排在 `ChatEntryViewModel`，连接态记录于 `ChatState.socketConnected`。
 - 页面名常量统一放 `entry/src/main/ets/pages/PageName.ets`（124 个 `PAGE_XXX = "pages/..."`），字符串文案在 `entry/src/main/resources/base/element/string.json`。
 
 ## 两套路由机制并存（新增页面最容易踩的坑）
