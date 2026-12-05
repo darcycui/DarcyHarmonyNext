@@ -8,6 +8,8 @@ export { TransportCipherUtil } from './src/main/ets/utils/TransportCipherUtil'
 
 export { MessageCipher } from './src/main/ets/utils/MessageCipher'
 
+export { MessageContentCipher } from './src/main/ets/utils/MessageContentCipher'
+
 // ---------- DH 密钥交换工具 ----------
 export { ECCExchangeUtil } from './src/main/ets/utils/ECCExchangeUtil'
 
