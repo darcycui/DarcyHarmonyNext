@@ -68,6 +68,7 @@ export { StompClient } from './src/main/ets/network/websocket/stomp/StompClient'
 export { StompClientConfig, StompIncomingMessage, StompMessageHandler, StompReceipt, StompReceiptHandler } from './src/main/ets/network/websocket/stomp/StompClient'
 export { StompFrame, StompFrameCodec, StompFrameParser } from './src/main/ets/network/websocket/stomp/StompFrame'
 export { StompDestinations } from './src/main/ets/network/websocket/stomp/StompDestinations'
+export { StompCipherUtil } from './src/main/ets/network/websocket/stomp/StompCipherUtil'
 
 // ---------- Utils ----------
 // ---------- Models ----------

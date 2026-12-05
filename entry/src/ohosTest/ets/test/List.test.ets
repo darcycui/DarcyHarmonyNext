@@ -10,6 +10,7 @@ import arrayUtilTest from 'static_library_common/src/ohosTest/ets/test/ArrayUtil
 import base64UtilTest from 'static_library_common/src/ohosTest/ets/test/Base64Util.test';
 // library_network（HAR）的仪器化测试套件：真实 WS/HTTP 依赖真机或模拟器，由宿主 HAP（entry）聚合执行
 import stompClientTest from 'library_network/src/ohosTest/ets/test/StompClient.test';
+import stompCipherUtilInstrumentedTest from 'library_network/src/ohosTest/ets/test/StompCipherUtil.test';
 
 export default function testsuite() {
   // abilityTest();
@@ -20,5 +21,6 @@ export default function testsuite() {
   // arrayUtilTest();
   // base64UtilTest();
   messageContentCipherTest();
+  stompCipherUtilInstrumentedTest();
   stompClientTest();
 }

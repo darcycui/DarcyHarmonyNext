@@ -9,4 +9,5 @@ export class AADs {
   static AAD_PREFIX_CONNECT = 'CONNECT:'
   static AAD_PREFIX_TRACE = 'TRACE:'
   static AAD_PREFIX_OTHER = 'OTHER:'
+  static AAD_PREFIX_WS = 'WS:'
 }
