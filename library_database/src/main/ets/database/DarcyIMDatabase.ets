@@ -101,6 +101,21 @@ const CREATE_SKIPPED_MESSAGE_KEY_TABLE_SQL: string =
     'created_time TEXT NOT NULL' +
     ')';
 
+const CREATE_PRIVATE_MESSAGE_TABLE_SQL: string =
+  'CREATE TABLE IF NOT EXISTS private_message (' +
+    'id INTEGER PRIMARY KEY AUTOINCREMENT, ' +
+    'msg_id TEXT NOT NULL, ' +
+    'user_id INTEGER NOT NULL, ' +
+    'target_id INTEGER NOT NULL, ' +
+    'content TEXT NOT NULL, ' +
+    'message_type INTEGER NOT NULL, ' +
+    'created_time TEXT NOT NULL, ' +
+    'updated_time TEXT NOT NULL, ' +
+    'dh_public_key TEXT NOT NULL, ' +
+    'n_key INTEGER NOT NULL, ' +
+    'pn_key INTEGER NOT NULL' +
+    ')';
+
 // ══════════════════════════════════════════════
 //  DarcyIMDatabase  — 数据库管理器（单例）
 // ══════════════════════════════════════════════
@@ -165,6 +180,7 @@ export class DarcyIMDatabase {
       await this.rdbStore.executeSql(CREATE_SESSION_RECORD_TABLE_SQL);
       await this.rdbStore.executeSql(CREATE_MESSAGE_READ_STATUS_TABLE_SQL);
       await this.rdbStore.executeSql(CREATE_SKIPPED_MESSAGE_KEY_TABLE_SQL);
+      await this.rdbStore.executeSql(CREATE_PRIVATE_MESSAGE_TABLE_SQL);
     } catch (err) {
       throw new Error('DarcyIMDatabase 数据库初始化失败: ' + ErrorUtil.getErrorMessage(err));
     }
