@@ -31,7 +31,7 @@ DarcyHarmonyNext/
 ├── library_crypto/        # HAR 加解密（AES-256-GCM/X25519/HKDF/X3DH 链密钥）
 ├── library_login/         # HAR 登录注册 + X3DH 密钥生成（MVI）
 ├── library_database/      # HAR 关系型数据库（SQLite + DAO）
-├── HarmonyNext/           # 学习笔记文档（16 篇 markdown，改代码前先查对应笔记）
+├── HarmonyNext/           # 学习笔记文档（17 篇 markdown，改代码前先查对应笔记）
 ├── image/                 # 图片素材（README 用）
 ├── hvigor/ hvigorfile.ts  # hvigor 构建配置
 ├── oh_modules/            # ohpm 安装目录（自动生成）
@@ -190,7 +190,7 @@ ohpm install
 - 注释用中文；`TODO`/`FIXME` 标注待办。资源文案集中在 `string.json`，页面用 `$r('app.string.xxx')` 引用，少写死字符串。
 - 每个库模块必须保留 `Index.ets` barrel 导出。
 - 状态管理：新代码统一参照页面 V2 在 `pages/entry/statusv2/`，禁止使用V1 在 `pages/entry/status/`已废弃。
-- 学习笔记在 `HarmonyNext/`（ArkTS、UIAbility、组件、MVVM 管理状态（历史笔记）、多线程、数据持久化、HAR/HSP、UDMF、ExtensionAbility、HDC 命令等），改相关代码前先查对应笔记；全量清单见 §7.6。
+- 学习笔记在 `HarmonyNext/`（ArkTS、UIAbility、组件、MVVM 管理状态（历史笔记）、多线程、数据持久化、HAR/HSP、UDMF、ExtensionAbility、HDC 命令等），改相关代码前先查对应笔记；全量清单见 §7.6。服务端实现（架构/加密/REST/STOMP/数据表/错误码/X3DH）见 `HarmonyNext/DarcyIM服务端实现笔记.md`，服务端仓库位于 `C:\Users\DarcyCH\Documents\Server\DarcyIM-Server`（只读参考）。
 - Http/HTTPS 请求优先使用 `library_network` 的 HttpHelper 工具类，参考 `RegisterRepository`。
 - 响应体为json类型为文本请求，根据url参数可以区分，不需要在 HttpHelper 中添加新的方法。
 - 路由：统一使用 **新 Navigation / NavPathStack 命名路由**：目标为 NavDestination 形态页面，`NavigationUtil.startPage(pathStack, PAGE_XXX, params)` → `pushDestination`。跨模块共享 `@Provider('HomePathStack')`（HomePage）/ `@Consumer('HomePathStack')`；`name → 组件` 映射声明在 `router_map.json`。HAR/HSP 跨模块页面与 statusv2 系列子页面走这条。
@@ -583,7 +583,7 @@ ohpm install
 | shared_library_context | `pages/shared/context/SharedInnerPage` | `pages/SharedInnerPage.ets` |
 | static_library_common | `pages/static/common/StaticInnerPage` | `pages/StaticInnerPage.ets` |
 
-### 7.6 学习笔记索引（HarmonyNext/，16 篇）
+### 7.6 学习笔记索引（HarmonyNext/，17 篇）
 
 | 文件 | 主题 |
 |---|---|
@@ -603,6 +603,7 @@ ohpm install
 | `发布静态库HAR到OpenHarmony三方仓库.md` | HAR 发布流程 |
 | `项目结构.md` | 工程目录说明 |
 | `鸿蒙HDC命令.md` | hdc 调试命令 |
+| `DarcyIM服务端实现笔记.md` | DarcyIM 服务端实现（架构/加密/REST 契约/STOMP/数据表/错误码/X3DH/客户端映射，服务端源码只读参考） |
 
 ## 代码提交
 

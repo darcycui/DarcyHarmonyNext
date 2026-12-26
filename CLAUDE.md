@@ -26,7 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `library_crypto/`：HAR，加解密（`TransportCipherUtil` 传输 AES-256-GCM、`MessageCipher` 消息加解密、`MessageContentCipher` 消息内容 E2E、`ECCExchangeUtil` X25519、HKDF/ChainKey 链密钥），barrel 导出在 `Index.ets`。
 - `library_login/`：HAR，登录/注册（MVI）+ X3DH 密钥生成，路由名 `pages/static/login/LoginPage`、`pages/static/login/RegisterPage`。
 - `library_database/`：HAR，SQLite 关系型数据库（`DarcyIMDatabase` + DAO/实体）。
-- `HarmonyNext/`：ArkTS/状态管理/多线程/持久化等学习笔记（markdown），改代码前先查对应笔记。
+- `HarmonyNext/`：ArkTS/状态管理/多线程/持久化等学习笔记（markdown），改代码前先查对应笔记。其中 `HarmonyNext/DarcyIM服务端实现笔记.md` 记录对应服务端项目（源码位置 `C:\Users\DarcyCH\Documents\Server\DarcyIM-Server`，只读参考）的架构、传输加密、REST 契约、STOMP 协议、数据表、错误码与 X3DH 实现，对接接口/协议时先查该笔记。
 
 依赖方向：`entry → static_library_common, shared_library_context, library_camera, library_napi, library_network, library_crypto, library_login, library_database`；`library_login → static_library_common, library_network, library_crypto, library_database`；`library_network → static_library_common, library_crypto`；其余库存 → `static_library_common`；`shared_library_context`/`static_library_common` 无依赖，禁止反向依赖。模块间引用用 `import { X } from '模块名'` 或显式深路径；新增依赖在目标模块 `oh-package.json5` 加 `"模块名": "file:../模块目录"` 后执行 `ohpm install`。
 
