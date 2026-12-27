@@ -7,6 +7,7 @@
  */
 import { STOMPMessage } from 'library_network/src/main/ets/network/models/request/STOMPMessage'
 import { MessageReadStatusRequest } from 'library_network/src/main/ets/network/models/request/MessageReadStatusRequest'
+import { StompTimeUtil } from 'library_network/src/main/ets/utils/StompTimeUtil'
 import { MessageKey } from 'library_crypto/src/main/ets/x3dh/model/MessageKey'
 
 export class ChatSocketMapper {
@@ -27,7 +28,11 @@ export class ChatSocketMapper {
     return message.senderId === targetId || message.receiverId === targetId
   }
 
-  /** 构建出站 STOMPMessage（content 由调用方传入已 E2E 加密后的密文） */
+  /**
+   * 构建出站 STOMPMessage（content 由调用方传入已 E2E 加密后的密文）
+   * @param currentUserName 当前用户 username（服务端按 JWT username 路由）
+   * @param targetName 接收方 username（服务端按 JWT username 路由）
+   */
   static createOutgoingMessage(currentUserId: number, targetId: number, currentUserName: string,
     targetName: string, content: string, msgId: string, messageKey: MessageKey): STOMPMessage {
     return new STOMPMessage({
@@ -38,14 +43,17 @@ export class ChatSocketMapper {
       senderId: currentUserId,
       receiverId: targetId,
       msgType: 'TEXT',
-      sendTime: Date.now().toString(),
+      sendTime: StompTimeUtil.formatSendTime(Date.now()),
       dhPublicKey: messageKey.dhPublicKey,
       nKey: messageKey.nKey,
       pnKey: messageKey.pnKey
     })
   }
 
-  /** 构建已读状态请求（字段映射对齐 KMP WebsocketRepository.sendMessageReadStatus） */
+  /**
+   * 构建已读状态请求（字段映射对齐 KMP WebsocketRepository.sendMessageReadStatus）
+   * fromUserName/targetName 来自 STOMPMessage 的 username 字段。
+   */
   static toReadStatusRequest(message: STOMPMessage, localUserId: number): MessageReadStatusRequest {
     return new MessageReadStatusRequest({
       userId: localUserId,
@@ -53,6 +61,7 @@ export class ChatSocketMapper {
       targetId: message.senderId,
       targetName: message.senderName,
       msgIds: [message.msgId],
+      conversationId: 1,
       conversationType: 1,
       clientType: '',
       deviceId: ''

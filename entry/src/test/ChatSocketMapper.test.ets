@@ -2,6 +2,7 @@ import { describe, it, expect } from '@ohos/hypium'
 import { ChatSocketMapper } from '../main/ets/pages/main/chat/repository/ChatSocketMapper'
 import { MessageKey } from 'library_crypto/src/main/ets/x3dh/model/MessageKey'
 import { STOMPMessage } from 'library_network/src/main/ets/network/models/request/STOMPMessage'
+import { StompTimeUtil } from 'library_network/src/main/ets/utils/StompTimeUtil'
 
 function buildMessageKey(): MessageKey {
   return new MessageKey(1, 2, 'dh-key', 'msg-key', 'mac-key', 'iv-key', 7, 3, '/private')
@@ -45,6 +46,8 @@ export default function chatSocketMapperTest() {
       expect(message.nKey).assertEqual(7)
       expect(message.pnKey).assertEqual(3)
       expect(message.content).assertEqual('encrypted-content')
+      expect(message.sendTime.length).assertEqual(23)
+      expect(StompTimeUtil.parseSendTime(message.sendTime) > 0).assertTrue()
     })
 
     it('to_read_status_request_should_mirror_kmp_mapping', 0, () => {
@@ -59,6 +62,7 @@ export default function chatSocketMapperTest() {
       expect(request.msgIds.length).assertEqual(1)
       expect(request.msgIds[0]).assertEqual('msg-1')
       expect(request.conversationType).assertEqual(1)
+      expect(request.conversationId).assertEqual(1)
     })
 
     it('to_read_status_headers_should_use_read_status_url', 0, () => {

@@ -24,11 +24,13 @@ import { JSON } from '@kit.ArkTS';
 import chatSocketMapperTest from './ChatSocketMapper.test';
 import chatSocketRepositoryTest from './ChatSocketRepository.test';
 import chatReducerTest from './ChatReducer.test';
+import chatIntentTest from './ChatIntent.test';
 
 export default function localUnitTest() {
   chatSocketMapperTest();
   chatSocketRepositoryTest();
   chatReducerTest();
+  chatIntentTest();
   describe('localUnitTest', () => {
     // Defines a test suite. Two parameters are supported: test suite name and test suite function.
     beforeAll(() => {

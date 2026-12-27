@@ -20,11 +20,14 @@ export class LoadChatMessagesIntent extends ChatIntent {
   targetId: number;
   /** 聊天对象展示名 */
   targetName: string;
+  /** 聊天对象用户名（STOMP 协议身份） */
+  targetUsername: string;
 
-  constructor(targetId: number, targetName: string) {
+  constructor(targetId: number, targetName: string, targetUsername: string) {
     super();
     this.targetId = targetId;
     this.targetName = targetName;
+    this.targetUsername = targetUsername;
   }
 }
 
@@ -39,12 +42,15 @@ export class SendChatMessageIntent extends ChatIntent {
   targetId: number;
   /** 聊天对象展示名 */
   targetName: string;
+  /** 聊天对象用户名（STOMP 协议身份） */
+  targetUsername: string;
 
-  constructor(message: string, targetId: number, targetName: string) {
+  constructor(message: string, targetId: number, targetName: string, targetUsername: string) {
     super();
     this.message = message;
     this.targetId = targetId;
     this.targetName = targetName;
+    this.targetUsername = targetUsername;
   }
 }
 
@@ -55,11 +61,14 @@ export class SendChatMessageIntent extends ChatIntent {
 export class ConnectChatSocketIntent extends ChatIntent {
   targetId: number;
   targetName: string;
+  /** 聊天对象用户名（STOMP 协议身份） */
+  targetUsername: string;
 
-  constructor(targetId: number, targetName: string) {
+  constructor(targetId: number, targetName: string, targetUsername: string) {
     super();
     this.targetId = targetId;
     this.targetName = targetName;
+    this.targetUsername = targetUsername;
   }
 }
 

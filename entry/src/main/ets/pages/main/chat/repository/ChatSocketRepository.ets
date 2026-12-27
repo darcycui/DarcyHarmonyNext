@@ -13,7 +13,7 @@ import {
   StompMessageHandler,
   StompReceipt
 } from 'library_network'
-import { StompDestinations } from 'library_network'
+import { StompDestinations, HttpCertHelper } from 'library_network'
 import { Websockets } from 'library_network'
 import { STOMPMessage } from 'library_network'
 import { MessageReadStatusRequest } from 'library_network'
@@ -52,6 +52,7 @@ export type StompTransportFactory = (config: StompClientConfig) => IStompTranspo
 const CONNECT_TIMEOUT: number = 30_000
 const HEARTBEAT: number = 10_000
 const RECEIPT_TIMEOUT: number = 10_000
+const MAX_SEND_MESSAGE_BYTES: number = 128 * 1024
 
 export class ChatSocketRepository {
   private transport: IStompTransport | undefined = undefined
@@ -80,9 +81,14 @@ export class ChatSocketRepository {
     if (token.length > 0) {
       connectHeaders['Authorization'] = token
     }
+    const handshakeHeaders: Record<string, string> = {}
+    if (token.length > 0) {
+      handshakeHeaders['Authorization'] = token
+    }
     const config: StompClientConfig = {
       url: Websockets.WEBSOCKET_URL,
       connectHeaders: connectHeaders,
+      handshakeHeaders: handshakeHeaders,
       connectTimeout: CONNECT_TIMEOUT,
       heartbeatOutgoing: HEARTBEAT,
       heartbeatIncoming: HEARTBEAT,
@@ -96,6 +102,16 @@ export class ChatSocketRepository {
       onError: (message: string): void => {
         Log.error(`[ChatSocketRepository] StompClient 错误: ${message}`)
         this.listener?.onError(message)
+      }
+    }
+    if (Websockets.isSecure()) {
+      try {
+        const certPath: string = HttpCertHelper.getCertPath()
+        if (certPath.length > 0) {
+          config.caPath = certPath
+        }
+      } catch (error) {
+        Log.warn(`[ChatSocketRepository] 自签证书路径未就绪: ${JSON.stringify(error)}`)
       }
     }
     const transport: IStompTransport = this.transportFactory(config)
@@ -124,21 +140,48 @@ export class ChatSocketRepository {
     return this.transport !== undefined && this.transport.isConnected()
   }
 
-  /** 发送私聊消息，等待服务端 RECEIPT 后回调 onSendReceipt(msgId) */
+  /**
+   * 发送前校验私聊消息：连接状态、帧体加密与最终 SEND 帧 128KB 大小上限
+   * @returns 空字符串表示通过；否则返回错误信息
+   */
+  validatePrivateMessage(message: STOMPMessage, messageKey: MessageKey): string {
+    if (this.transport === undefined || !this.transport.isConnected()) {
+      return 'STOMP 未连接'
+    }
+    const headers: Record<string, string> = this.buildPrivateHeaders(message, messageKey)
+    let body: string = ''
+    try {
+      body = this.codec.encodeSendBody(message, headers)
+    } catch (error) {
+      Log.error(`[ChatSocketRepository] validatePrivateMessage 加密异常: ${JSON.stringify(error)}`)
+      return '帧体加密失败，请确认已完成密钥交换'
+    }
+    if (body.length === 0) {
+      return '帧体加密失败，请确认已完成密钥交换'
+    }
+    const frameBytes: number =
+      StompClient.estimateSendFrameByteLength(StompDestinations.SEND_PRIVATE, body, headers)
+    if (frameBytes > MAX_SEND_MESSAGE_BYTES) {
+      return '消息超过服务端 128KB 上限'
+    }
+    return ''
+  }
+
+  /** 发送私聊消息，等待服务端 RECEIPT（传输层已接收）后回调 onSendReceipt(msgId) */
   sendPrivateMessage(message: STOMPMessage, messageKey: MessageKey): void {
     const transport: IStompTransport | undefined = this.transport
     if (transport === undefined || !transport.isConnected()) {
       this.listener?.onError('发送消息失败: STOMP 未连接')
       return
     }
-    const headers: Record<string, string> = ChatSocketMapper.buildHeaders(messageKey)
+    const headers: Record<string, string> = this.buildPrivateHeaders(message, messageKey)
     const body: string = this.codec.encodeSendBody(message, headers)
     if (body.length === 0) {
       this.listener?.onError('发送消息失败: 帧体加密结果为空')
       return
     }
     transport.sendWithReceipt(StompDestinations.SEND_PRIVATE, body, headers).then((receipt: StompReceipt) => {
-      Log.info(`[ChatSocketRepository] 收到发送确认帧: msgId=${message.msgId}, receipt=${receipt.id}`)
+      Log.info(`[ChatSocketRepository] 服务端已接收消息（传输层 RECEIPT）: msgId=${message.msgId}, receipt=${receipt.id}`)
       this.listener?.onSendReceipt(message.msgId)
     }).catch((error: Error) => {
       this.listener?.onError(`发送消息失败: ${error.message}`)
@@ -160,11 +203,18 @@ export class ChatSocketRepository {
     }
     transport.sendWithReceipt(StompDestinations.SEND_MESSAGE_READ_STATUS, body, headers)
       .then((receipt: StompReceipt) => {
-        Log.info(`[ChatSocketRepository] 已读状态已确认: receipt=${receipt.id}`)
+        Log.info(`[ChatSocketRepository] 服务端已接收已读状态（传输层 RECEIPT）: receipt=${receipt.id}`)
       })
       .catch((error: Error) => {
         Log.warn(`[ChatSocketRepository] 已读状态发送未确认: ${error.message}`)
       })
+  }
+
+  /** 构建私聊 SEND 帧头：协商字段 + 固定 receipt 头，确保校验与发送使用同一最终帧 */
+  private buildPrivateHeaders(message: STOMPMessage, messageKey: MessageKey): Record<string, string> {
+    const headers: Record<string, string> = ChatSocketMapper.buildHeaders(messageKey)
+    headers['receipt'] = `receipt-${message.msgId}`
+    return headers
   }
 
   private handlePrivateFrame(frame: StompIncomingMessage): void {

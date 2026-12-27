@@ -33,6 +33,7 @@ export struct ChatEntryPage {
   // 聊天对象
   private targetId: number = 0;
   private targetName: string = '';
+  private targetUsername: string = '';
   private scroller: Scroller = new Scroller()
 
   @Monitor('viewModel.state.messages')
@@ -69,7 +70,7 @@ export struct ChatEntryPage {
       ToastUtil.showToast(this.getUIContext(), '请输入发送内容')
       return
     }
-    await this.viewModel.dispatch(new SendChatMessageIntent(content, this.targetId, this.targetName))
+    await this.viewModel.dispatch(new SendChatMessageIntent(content, this.targetId, this.targetName, this.targetUsername))
     if (this.viewModel.state.screenState.isError) {
       ToastUtil.showToast(this.getUIContext(), `发送失败: ${this.viewModel.state.screenState.errorMessage}`)
       return
@@ -114,10 +115,12 @@ export struct ChatEntryPage {
       this.pageParam = context.pathInfo.param as Map<string, string>
       Log.info(`ChatEntryPage pageParam: ${JSON.stringify(this.pageParam)}`)
       this.targetName = this.pageParam['userName'] ?? ''
+      const targetUsernameValue: string = this.pageParam['targetUsername'] ?? ''
+      this.targetUsername = targetUsernameValue.length > 0 ? targetUsernameValue : this.targetName
       const targetIdValue: number = Number(this.pageParam['targetId'] ?? '')
       this.targetId = targetIdValue > 0 ? targetIdValue : 0
       if (this.targetId > 0) {
-        this.viewModel.dispatch(new LoadChatMessagesIntent(this.targetId, this.targetName))
+        this.viewModel.dispatch(new LoadChatMessagesIntent(this.targetId, this.targetName, this.targetUsername))
       } else {
         Log.error(`ChatEntryPage 缺少有效的 targetId，无法加载聊天消息`)
       }

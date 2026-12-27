@@ -31,7 +31,7 @@ export struct ContactPage {
 
   // 获取好友展示名（优先昵称，其次用户名）
   private getFriendName(item: FriendshipResponse): string {
-    return item.friend.username || item.friend.nickname || `用户${item.friend.id}`;
+    return item.friend.nickname || item.friend.username || `用户${item.friend.id}`;
   }
 
   // 点击好友：先创建会话，成功后跳转聊天页
@@ -42,7 +42,8 @@ export struct ContactPage {
       NavigationUtil.startPage(this.pathStack, PAGE_CHAT_ENTRY, {
         'conversationId': conversationId,
         'targetId': item.friend.id.toString(),
-        'userName': this.getFriendName(item)
+        'userName': this.getFriendName(item),
+        'targetUsername': item.friend.username
       });
     } else {
       ToastUtil.showToast(this.getUIContext(), `创建会话失败: ${this.viewModel.state.screenState.errorMessage}`);

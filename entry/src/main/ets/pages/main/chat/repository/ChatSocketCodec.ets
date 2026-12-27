@@ -27,7 +27,11 @@ export class ChatSocketCodec implements IChatSocketCodec {
         Log.error('[ChatSocketCodec] decodeMessage: 帧体解密失败')
         return undefined
       }
-      return JSON.parse(plain) as STOMPMessage
+      const message: STOMPMessage | undefined = STOMPMessage.parse(plain)
+      if (message === undefined) {
+        Log.error('[ChatSocketCodec] decodeMessage: JSON 解析失败')
+      }
+      return message
     } catch (error) {
       Log.error(`[ChatSocketCodec] decodeMessage 异常: ${JSON.stringify(error)}`)
       return undefined

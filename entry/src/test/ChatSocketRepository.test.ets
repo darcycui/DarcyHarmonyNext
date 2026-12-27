@@ -154,6 +154,9 @@ export default function chatSocketRepositoryTest() {
       expect(config.receiptTimeout).assertEqual(10_000)
       expect(config.connectTimeout).assertEqual(30_000)
       expect(config.url.endsWith('/stomp-ws')).assertTrue()
+      expect(config.handshakeHeaders !== undefined).assertTrue()
+      expect(config.handshakeHeaders!['Authorization']).assertEqual('token-abc')
+      expect(config.caPath).assertUndefined()
     })
 
     it('connect_should_subscribe_private_and_read_status_queues', 0, async () => {
@@ -212,6 +215,7 @@ export default function chatSocketRepositoryTest() {
       expect(fake.sentWithReceipt[0]).assertEqual('/app/sendPrivateMessage')
       expect(fake.sentHeaders[0]['url']).assertEqual('/private')
       expect(fake.sentHeaders[0]['fromUserId']).assertEqual('1')
+      expect(fake.sentHeaders[0]['receipt']).assertEqual('receipt-m-2')
       await new Promise<void>((resolve: () => void) => setTimeout(() => resolve(), 0))
       expect(listener.receipts.length).assertEqual(1)
       expect(listener.receipts[0]).assertEqual('m-2')
@@ -256,6 +260,42 @@ export default function chatSocketRepositoryTest() {
       await repository.connect(1, 2, 'token', new RecordingListener())
       await repository.disconnect()
       expect(fake.disconnectCalled).assertTrue()
+    })
+
+    it('validate_private_when_not_connected_should_return_error', 0, () => {
+      const fake = new FakeTransport()
+      const repository = buildRepository(fake, new FakeCodec())
+      expect(repository.validatePrivateMessage(new STOMPMessage({ msgId: 'm-5' }), buildKey()))
+        .assertEqual('STOMP 未连接')
+    })
+
+    it('validate_private_when_encode_fails_should_return_error', 0, async () => {
+      const fake = new FakeTransport()
+      const codec = new FakeCodec()
+      codec.encodeResult = ''
+      const repository = buildRepository(fake, codec)
+      await repository.connect(1, 2, 'token', new RecordingListener())
+      expect(repository.validatePrivateMessage(new STOMPMessage({ msgId: 'm-6' }), buildKey()))
+        .assertEqual('帧体加密失败，请确认已完成密钥交换')
+    })
+
+    it('validate_private_when_frame_exceeds_limit_should_return_error', 0, async () => {
+      const fake = new FakeTransport()
+      const codec = new FakeCodec()
+      codec.encodeResult = 'a'.repeat(200_000)
+      const repository = buildRepository(fake, codec)
+      await repository.connect(1, 2, 'token', new RecordingListener())
+      expect(repository.validatePrivateMessage(new STOMPMessage({ msgId: 'm-7' }), buildKey()))
+        .assertEqual('消息超过服务端 128KB 上限')
+    })
+
+    it('validate_private_when_frame_fits_should_pass', 0, async () => {
+      const fake = new FakeTransport()
+      const codec = new FakeCodec()
+      codec.encodeResult = 'small-body'
+      const repository = buildRepository(fake, codec)
+      await repository.connect(1, 2, 'token', new RecordingListener())
+      expect(repository.validatePrivateMessage(new STOMPMessage({ msgId: 'm-8' }), buildKey())).assertEqual('')
     })
   })
 }

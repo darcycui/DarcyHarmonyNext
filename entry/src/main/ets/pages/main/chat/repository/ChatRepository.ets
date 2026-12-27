@@ -7,6 +7,7 @@
  *   UseCase → ChatRepository → PrivateMessageDao → RdbStore
  */
 import { BaseRepository, Log } from 'static_library_common';
+import { StompTimeUtil } from 'library_network/src/main/ets/utils/StompTimeUtil';
 import { DarcyIMDatabase, PrivateMessageEntity } from 'library_database';
 import { MessageKey } from 'library_crypto/src/main/ets/x3dh/model/MessageKey';
 import { ChatItem } from '../../../../models/ui/im/ChatItem';
@@ -85,6 +86,7 @@ export class ChatRepository extends BaseRepository {
     targetName: string, message: string, msgId: string, sendTime: string): Promise<ChatItem> {
     return this.safeCall(async () => {
       const now: string = Date.now().toString();
+      const createdTime: string = StompTimeUtil.normalizeToEpoch(sendTime, Date.now());
       const entity: PrivateMessageEntity = new PrivateMessageEntity(
         0,
         msgId,
@@ -92,7 +94,7 @@ export class ChatRepository extends BaseRepository {
         currentUserId,
         message,
         MESSAGE_TYPE_TEXT,
-        sendTime.length > 0 ? sendTime : now,
+        createdTime,
         now,
         '',
         0,

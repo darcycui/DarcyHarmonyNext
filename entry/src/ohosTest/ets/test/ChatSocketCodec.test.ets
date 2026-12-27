@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from '@ohos/hypium'
 import { ChatSocketCodec } from '../../../main/ets/pages/main/chat/repository/ChatSocketCodec'
 import { STOMPMessage } from 'library_network'
 import { StompIncomingMessage } from 'library_network'
+import { StompCipherUtil } from 'library_network'
 import { ServerDHSecretManager } from 'library_crypto'
 import { MessageKey } from 'library_crypto/src/main/ets/x3dh/model/MessageKey'
 import { MessageContentCipher } from 'library_crypto'
@@ -58,6 +59,18 @@ export default function chatSocketCodecTest() {
       const wrongHeaders: Record<string, string> = {}
       wrongHeaders['url'] = '/private'
       expect(codec.decodeMessage({ command: 'MESSAGE', headers: wrongHeaders, body: body })).assertUndefined()
+    })
+
+    it('decode_should_accept_server_lowercase_nkey', 0, () => {
+      const plain: string = '{"msgId":"m-nkey","content":"x","senderId":1,"receiverId":2,"nkey":5,"pnKey":6}'
+      const body: string = StompCipherUtil.encryptBody(plain, '/private')
+      const headers: Record<string, string> = {}
+      headers['url'] = '/private'
+      const decoded: STOMPMessage | undefined =
+        new ChatSocketCodec().decodeMessage({ command: 'MESSAGE', headers: headers, body: body })
+      expect(decoded !== undefined).assertTrue()
+      expect(decoded!.nKey).assertEqual(5)
+      expect(decoded!.pnKey).assertEqual(6)
     })
   })
 }
