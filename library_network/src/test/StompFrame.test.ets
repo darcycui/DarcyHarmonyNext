@@ -91,5 +91,22 @@ export default function stompFrameTest() {
       let next = parser.append('MESSAGE\nsubscription:a\n\n1\u0000')
       expect(next.length).assertEqual(1)
     })
+
+    it('encode_connect_should_not_escape_headers', 0, () => {
+      let headers: Record<string, string> = {}
+      headers['host'] = '192.168.0.101:7443'
+      headers['Authorization'] = 'Bearer a:b\\c'
+      let raw: string = StompFrameCodec.encode('CONNECT', headers)
+      expect(raw.indexOf('host:192.168.0.101:7443\n') >= 0).assertTrue()
+      expect(raw.indexOf('Authorization:Bearer a:b\\c\n') >= 0).assertTrue()
+      expect(raw.indexOf('192.168.0.101\\c7443') < 0).assertTrue()
+    })
+
+    it('parse_connected_should_not_unescape_headers', 0, () => {
+      let parser: StompFrameParser = new StompFrameParser()
+      let frames = parser.append('CONNECTED\nx-test:a\\nb\nheart-beat:0,0\n\n\u0000')
+      expect(frames.length).assertEqual(1)
+      expect(frames[0].headers['x-test']).assertEqual('a\\nb')
+    })
   })
 }

@@ -23,11 +23,16 @@ export class StompFrameCodec {
    * 编码一个 STOMP 帧。
    */
   static encode(command: string, headers: Record<string, string>, body: string = ''): string {
+    let shouldEscape: boolean = command !== 'CONNECT' && command !== 'CONNECTED' && command !== 'STOMP'
     let result: string = `${command}\n`
     let keys: string[] = Object.keys(headers)
     for (let i = 0; i < keys.length; i++) {
       let key: string = keys[i]
-      result += `${StompFrameCodec.escapeHeader(key)}:${StompFrameCodec.escapeHeader(headers[key])}\n`
+      if (shouldEscape) {
+        result += `${StompFrameCodec.escapeHeader(key)}:${StompFrameCodec.escapeHeader(headers[key])}\n`
+      } else {
+        result += `${key}:${headers[key]}\n`
+      }
     }
     result += '\n'
     result += body
@@ -194,6 +199,7 @@ export class StompFrameParser {
       return undefined
     }
     let headers: Record<string, string> = {}
+    let shouldUnescape: boolean = command !== 'CONNECT' && command !== 'CONNECTED' && command !== 'STOMP'
     for (let i = 1; i < lines.length; i++) {
       let line: string = lines[i]
       if (line.endsWith('\r')) {
@@ -206,8 +212,12 @@ export class StompFrameParser {
       if (colonIndex < 0) {
         continue
       }
-      let key: string = StompFrameCodec.unescapeHeader(line.substring(0, colonIndex))
-      let value: string = StompFrameCodec.unescapeHeader(line.substring(colonIndex + 1))
+      let key: string = line.substring(0, colonIndex)
+      let value: string = line.substring(colonIndex + 1)
+      if (shouldUnescape) {
+        key = StompFrameCodec.unescapeHeader(key)
+        value = StompFrameCodec.unescapeHeader(value)
+      }
       headers[key] = value
     }
     return {

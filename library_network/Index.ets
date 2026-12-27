@@ -29,7 +29,6 @@ export { MessageReadStatusRequest } from './src/main/ets/network/models/request/
 export { OneTimePreKeyInputDTO } from './src/main/ets/network/models/request/OneTimePreKeyInputDTO'
 export { PrivateMessageQueryRequestDTO } from './src/main/ets/network/models/request/PrivateMessageQueryRequestDTO'
 export { PrivateMessageSendRequestDTO } from './src/main/ets/network/models/request/PrivateMessageSendRequestDTO'
-export { ReceiverMessageReadStatusMarkRequestDTO } from './src/main/ets/network/models/request/ReceiverMessageReadStatusMarkRequestDTO'
 export { RegisterRequestDTO } from './src/main/ets/network/models/request/RegisterRequestDTO'
 export { X3DHPullHelloRequestDTO } from './src/main/ets/network/models/request/X3DHPullHelloRequestDTO'
 export { X3DHPullKeysRequestDTO } from './src/main/ets/network/models/request/X3DHPullKeysRequestDTO'
@@ -71,6 +70,7 @@ export { StompDestinations } from './src/main/ets/network/websocket/stomp/StompD
 export { StompCipherUtil } from './src/main/ets/network/websocket/stomp/StompCipherUtil'
 
 // ---------- Utils ----------
+export { StompTimeUtil } from './src/main/ets/utils/StompTimeUtil'
 // ---------- Models ----------
 export { MessageBean } from './src/main/ets/models/MessageBean'
 

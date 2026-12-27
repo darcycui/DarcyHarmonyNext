@@ -22,7 +22,6 @@ export default function stompDestinationsTest() {
         receiverId: 2,
         msgType: 'TEXT',
         sendTime: '1700000000000',
-        isRead: false,
         isRecalled: false,
         dhPublicKey: 'dh-key',
         nKey: 7,
@@ -41,7 +40,6 @@ export default function stompDestinationsTest() {
     it('stomp_message_defaults_should_be_stable', 0, () => {
       const message: STOMPMessage = new STOMPMessage()
       expect(message.msgType).assertEqual('TEXT')
-      expect(message.isRead).assertFalse()
       expect(message.isRecalled).assertFalse()
       expect(message.content).assertEqual('')
     })

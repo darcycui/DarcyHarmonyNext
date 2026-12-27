@@ -7,6 +7,7 @@ export interface MessageReadStatusRequestOptions {
   fromUserName: string
   targetName: string
   msgIds: string[]
+  conversationId?: number
   conversationType: number
   clientType: string
   deviceId: string
@@ -18,6 +19,8 @@ export class MessageReadStatusRequest {
   fromUserName: string = ""
   targetName: string = ""
   msgIds: string[] = []
+  /** 会话 ID，默认 1 对齐服务端 ReceiverMessageReadStatusMarkRequestDTO */
+  conversationId: number = 1
   conversationType: number = 1
   clientType: string = ""
   deviceId: string = ""
@@ -33,6 +36,9 @@ export class MessageReadStatusRequest {
       this.fromUserName = options.fromUserName
       this.targetName = options.targetName
       this.msgIds = options.msgIds
+      if (options.conversationId !== undefined) {
+        this.conversationId = options.conversationId
+      }
       this.conversationType = options.conversationType
       this.clientType = options.clientType
       this.deviceId = options.deviceId
