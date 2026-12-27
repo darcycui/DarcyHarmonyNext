@@ -4,6 +4,7 @@ import transformCryptoUtilTest from 'library_crypto/src/ohosTest/ets/test/Transf
 import testDHExchangeUtil from 'library_crypto/src/ohosTest/ets/test/ECCExchangeUtil.test';
 import testMessageCipher from 'library_crypto/src/ohosTest/ets/test/MessageCipher.test';
 import messageContentCipherTest from 'library_crypto/src/ohosTest/ets/test/MessageContentCipher.test';
+import chainKeyTest from 'library_crypto/src/ohosTest/ets/test/ChainKey.test';
 // static_library_common 的仪器化测试：系统 API 在本地单测中是桩实现
 import hashUtilTest from 'static_library_common/src/ohosTest/ets/test/HashUtil.test';
 import arrayUtilTest from 'static_library_common/src/ohosTest/ets/test/ArrayUtil.test';
@@ -22,6 +23,7 @@ export default function testsuite() {
   // hashUtilTest();
   // arrayUtilTest();
   // base64UtilTest();
+  chainKeyTest();
   messageContentCipherTest();
   stompCipherUtilInstrumentedTest();
   stompClientTest();

@@ -70,17 +70,20 @@ export class ChainKey {
   /**
    * 从当前链密钥派生消息密钥三元组 (messageKey, macKey, iv)
    *
-   * 使用 HKDF 从链密钥派生 80 字节：
-   * - 前 32 字节 → messageKey（消息加密密钥）
-   * - 中 32 字节 → macKey（MAC 密钥）
-   * - 后 16 字节 → iv（初始化向量，截断为 12 字节使用）
+   * 与电脑端 ChainKey.kt / Double Ratchet 规范保持一致：
+   * 1. IKM = HMAC-SHA256(chainKey, 0x01)
+   * 2. 使用 HKDF-SHA256（salt 为 32 字节全 0、info 为 "WhisperMessageKeys"）派生 76 字节：
+   *    - 前 32 字节 → messageKey（消息加密密钥）
+   *    - 中 32 字节 → macKey（MAC 密钥）
+   *    - 后 12 字节 → iv（GCM 初始化向量）
    */
   getMessageKeyTriple(): [Uint8Array, Uint8Array, Uint8Array] {
+    const inputKeyMaterial = this.hmacSha256(this.key, new Uint8Array([0x01]));
     const hkdf = new HKDF1();
-    const derived = hkdf.deriveSecrets(this.key, new Uint8Array(32), ArrayUtil.stringToBytes('MessageKeys'), 80);
+    const derived = hkdf.deriveSecrets(inputKeyMaterial, new Uint8Array(32), ArrayUtil.stringToBytes('WhisperMessageKeys'), 76);
     const messageKey = derived.slice(0, 32);
     const macKey = derived.slice(32, 64);
-    const iv = derived.slice(64, 80).slice(0, 12); // GCM IV 为 12 字节
+    const iv = derived.slice(64, 76);
     return [messageKey, macKey, iv];
   }
 }
