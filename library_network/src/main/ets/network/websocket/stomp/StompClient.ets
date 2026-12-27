@@ -221,7 +221,7 @@ export class StompClient {
     let id: string = `sub-${this.subscriptionIndex}`
     this.subscriptionIndex++
     let frameHeaders: Record<string, string> = {}
-    this.mergeHeaders(frameHeaders, headers)
+    StompClient.mergeHeaders(frameHeaders, headers)
     let customId: string | undefined = frameHeaders['id']
     if (customId !== undefined && customId.length > 0) {
       id = customId
@@ -247,7 +247,7 @@ export class StompClient {
     this.subscriptions.delete(id)
     if (this.connected) {
       let frameHeaders: Record<string, string> = {}
-      this.mergeHeaders(frameHeaders, headers)
+      StompClient.mergeHeaders(frameHeaders, headers)
       frameHeaders['id'] = id
       this.sendRaw(StompFrameCodec.encode('UNSUBSCRIBE', frameHeaders))
     }
@@ -263,7 +263,7 @@ export class StompClient {
     if (!this.connected) {
       throw new Error('STOMP client is not connected')
     }
-    let frameHeaders: Record<string, string> = this.buildSendHeaders(destination, body, headers)
+    let frameHeaders: Record<string, string> = StompClient.buildSendHeaders(destination, body, headers)
     this.sendRaw(StompFrameCodec.encode('SEND', frameHeaders, body))
   }
 
@@ -277,7 +277,7 @@ export class StompClient {
     if (!this.connected) {
       return Promise.reject(new Error('STOMP client is not connected'))
     }
-    let frameHeaders: Record<string, string> = this.buildSendHeaders(destination, body, headers)
+    let frameHeaders: Record<string, string> = StompClient.buildSendHeaders(destination, body, headers)
     let receiptHeader: string | undefined = frameHeaders['receipt']
     if (receiptHeader === undefined || receiptHeader.length === 0) {
       receiptHeader = this.nextReceiptId()
@@ -423,7 +423,7 @@ export class StompClient {
     let incoming: number = this.config.heartbeatIncoming === undefined ?
       DEFAULT_HEARTBEAT : this.config.heartbeatIncoming
     headers['heart-beat'] = `${outgoing},${incoming}`
-    this.mergeHeaders(headers, this.config.connectHeaders)
+    StompClient.mergeHeaders(headers, this.config.connectHeaders)
     this.sendRaw(StompFrameCodec.encode('CONNECT', headers))
     this.debug('STOMP CONNECT sent')
   }
@@ -445,15 +445,7 @@ export class StompClient {
       return
     }
     if (frame.command === 'ERROR') {
-      let message: string | undefined = frame.headers['message']
-      if (message === undefined || message.length === 0) {
-        message = frame.body
-      }
-      if (!this.connected) {
-        this.handleConnectionFailure(`STOMP ERROR: ${message}`)
-      } else {
-        this.notifyError(`STOMP ERROR: ${message}`)
-      }
+      this.handleErrorFrame(frame)
       return
     }
     if (frame.command === 'RECEIPT') {
@@ -542,7 +534,7 @@ export class StompClient {
 
   private sendSubscribe(subscription: StompSubscription): void {
     let headers: Record<string, string> = {}
-    this.mergeHeaders(headers, subscription.headers)
+    StompClient.mergeHeaders(headers, subscription.headers)
     headers['id'] = subscription.id
     headers['destination'] = subscription.destination
     if (headers['ack'] === undefined) {
@@ -746,10 +738,60 @@ export class StompClient {
     this.connectPromise = undefined
   }
 
-  private buildSendHeaders(destination: string, body: string,
+  /**
+   * 计算最终 SEND 帧的 UTF-8 字节长度（含帧头与 content-length）。
+   *
+   * 调用方如希望在 headers 中携带 receipt，需要自行传入 receipt 头以得到最终帧长度。
+   */
+  static estimateSendFrameByteLength(destination: string, body: string,
+    headers?: Record<string, string>): number {
+    const frameHeaders: Record<string, string> = StompClient.buildSendHeaders(destination, body, headers)
+    return StompFrameCodec.byteLength(StompFrameCodec.encode('SEND', frameHeaders, body))
+  }
+
+  private handleErrorFrame(frame: StompFrame): void {
+    let message: string | undefined = frame.headers['message']
+    if (message === undefined || message.length === 0) {
+      message = frame.body
+    }
+    const errorMessage: string = `STOMP ERROR: ${message}`
+    if (!this.connected) {
+      this.handleFatalConnectFailure(errorMessage)
+      return
+    }
+    this.notifyError(errorMessage)
+    this.closeClient()
+    this.handleDisconnected(errorMessage)
+  }
+
+  private handleFatalConnectFailure(message: string): void {
+    this.active = false
+    this.connecting = false
+    this.connected = false
+    this.clearReconnectTimer()
+    this.clearConnectTimer()
+    this.stopHeartbeat()
+    this.parser.reset()
+    this.closeClient()
+    this.rejectAllPendingReceipts(message)
+    this.rejectConnect(new Error(message))
+    this.notifyError(message)
+  }
+
+  private rejectConnect(error: Error): void {
+    const reject: ((error: Error) => void) | undefined = this.connectReject
+    this.connectResolve = undefined
+    this.connectReject = undefined
+    this.connectPromise = undefined
+    if (reject !== undefined) {
+      reject(error)
+    }
+  }
+
+  private static buildSendHeaders(destination: string, body: string,
     headers?: Record<string, string>): Record<string, string> {
     let frameHeaders: Record<string, string> = {}
-    this.mergeHeaders(frameHeaders, headers)
+    StompClient.mergeHeaders(frameHeaders, headers)
     frameHeaders['destination'] = destination
     if (frameHeaders['content-type'] === undefined) {
       frameHeaders['content-type'] = 'application/json'
@@ -791,7 +833,7 @@ export class StompClient {
     }
   }
 
-  private mergeHeaders(target: Record<string, string>, source?: Record<string, string>): void {
+  private static mergeHeaders(target: Record<string, string>, source?: Record<string, string>): void {
     if (source === undefined) {
       return
     }

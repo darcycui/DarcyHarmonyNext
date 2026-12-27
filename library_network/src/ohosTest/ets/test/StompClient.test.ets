@@ -7,6 +7,7 @@ import {
   StompIncomingMessage,
   StompReceipt
 } from '../../../main/ets/network/websocket/stomp/StompClient'
+import { StompFrameCodec } from '../../../main/ets/network/websocket/stomp/StompFrame'
 import { Websockets } from '../../../main/ets/network/websocket/server/Websockets'
 import { Urls } from '../../../main/ets/network/http/url/Urls'
 
@@ -161,6 +162,28 @@ async function disconnectQuietly(client: StompClient): Promise<void> {
     await Promise.race([client.disconnect(), delay(3_000)])
   } catch (error) {
     Log.warn(`StompClient disconnect 异常: ${JSON.stringify(error)}`)
+  }
+}
+
+async function captureConnectReject(client: StompClient, timeoutMs: number): Promise<string> {
+  let timer: number = -1
+  const timeout: Promise<void> = new Promise<void>((_resolve: () => void, reject: (error: Error) => void): void => {
+    timer = setTimeout(() => {
+      reject(new Error('CONNECT_TIMEOUT'))
+    }, timeoutMs)
+  })
+  try {
+    await Promise.race([client.connect(), timeout])
+    return ''
+  } catch (error) {
+    if (error instanceof Error) {
+      return error.message
+    }
+    return JSON.stringify(error)
+  } finally {
+    if (timer >= 0) {
+      clearTimeout(timer)
+    }
   }
 }
 
@@ -376,6 +399,48 @@ export default function stompClientTest() {
       expect(client.isConnected()).assertFalse()
       expect(events.disconnected).assertTrue()
       expect(events.disconnectReason).assertEqual('client disconnect')
+    })
+
+    it('connect_with_invalid_token_should_reject_and_stop_reconnect', 0, async () => {
+      const events: ClientEvents = new ClientEvents()
+      const client: StompClient = createClient('Bearer invalid-token-for-test', events)
+      try {
+        const message: string = await captureConnectReject(client, CONNECT_TIMEOUT)
+        expect(message.startsWith('STOMP ERROR:')).assertTrue()
+        expect(client.isConnected()).assertFalse()
+        const errorCount: number = events.errors.length
+        expect(errorCount >= 1).assertTrue()
+        await delay(1_500)
+        expect(events.errors.length).assertEqual(errorCount)
+      } finally {
+        await disconnectQuietly(client)
+      }
+    })
+
+    it('estimate_send_frame_byte_length_should_include_headers_and_body', 0, () => {
+      const body: string = '{"content":"hello"}'
+      const byteLength: number = StompClient.estimateSendFrameByteLength('/app/sendPrivateMessage', body)
+      expect(byteLength > StompFrameCodec.byteLength(body)).assertTrue()
+    })
+
+    it('estimate_send_frame_byte_length_should_match_128kb_boundary', 0, () => {
+      const destination: string = '/app/sendPrivateMessage'
+      const probeBody: string = 'a'.repeat(100_000)
+      const overhead: number = StompClient.estimateSendFrameByteLength(destination, probeBody) - probeBody.length
+      const limit: number = 128 * 1024
+      const exactBody: string = 'a'.repeat(limit - overhead)
+      expect(StompClient.estimateSendFrameByteLength(destination, exactBody)).assertEqual(limit)
+      expect(StompClient.estimateSendFrameByteLength(destination, exactBody + 'a')).assertEqual(limit + 1)
+    })
+
+    it('estimate_send_frame_byte_length_should_include_receipt_header', 0, () => {
+      const destination: string = '/app/sendPrivateMessage'
+      const body: string = '{"content":"hello"}'
+      const base: number = StompClient.estimateSendFrameByteLength(destination, body)
+      const headers: Record<string, string> = {}
+      headers['receipt'] = 'receipt-1'
+      const withReceipt: number = StompClient.estimateSendFrameByteLength(destination, body, headers)
+      expect(withReceipt - base).assertEqual(StompFrameCodec.byteLength('receipt:receipt-1\n'))
     })
   })
 }
