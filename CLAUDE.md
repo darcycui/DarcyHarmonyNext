@@ -37,7 +37,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 启动页 `pages/HomePage.ets`：`@Provider('HomePathStack')` 提供根导航栈，`aboutToAppear` 自动跳转登录页 `PAGE_LOGIN`。
 - 主界面 `pages/Index.ets`：登录成功后进入，`Navigation` 包裹 `Tabs`，3 个 Tab = `ConversationListPage`（会话）/ `ContactPage`（联系人）/ `MinePage`（我的）。根 Navigation 栈通过 `@Consumer('HomePathStack')` 复用（`onReady` 中取 `context.pathStack`）。
 - 演示菜单 `pages/StartPage.ets`（从 MinePage 进入）：遍历 `pageNameArray: ItemBean[]`（41 个入口，`ItemBean = {pageName 常量, string 资源}`）渲染按钮。
-- 聊天页 `pages/main/chat/ChatEntryPage.ets`：加载消息后经 `ConnectChatSocketIntent` 建立 STOMP 连接并订阅用户队列，离开时派发 `DisconnectChatSocketIntent`。STOMP 链路分三层：`ChatSocketRepository`（连接/订阅/收发编排，复用 `StompClient`）→ `ChatSocketCodec`（帧体传输加解密 + JSON 编解码）→ `ChatSocketMapper`（SEND 帧头/`STOMPMessage`/已读状态纯逻辑映射），业务编排在 `ChatEntryViewModel`，连接态记录于 `ChatState.socketConnected`。
+- 聊天页 `pages/main/chat/ChatEntryPage.ets`：加载消息后经 `ConnectChatSocketIntent` 建立 STOMP 连接并订阅用户队列，离开时派发 `DisconnectChatSocketIntent`。STOMP 链路分三层：`ChatSocketRepository`（连接/订阅/收发编排，复用 `StompClient`）→ `ChatSocketCodec`（帧体传输加解密 + JSON 编解码）→ `ChatSocketMapper`（SEND 帧头/`STOMPMessage`/已读状态纯逻辑映射），业务编排在 `ChatEntryViewModel`，连接态记录于 `ChatState.socketConnected`。服务端对齐：协议身份统一 username（展示名与 `targetUsername` 分离）、`sendTime` 服务端格式、发送前 128KB 校验（含固定 receipt 头）、未连接阶段 ERROR 停止重连、握手 Authorization + `caPath`、RECEIPT 仅传输层语义。
 - 页面名常量统一放 `entry/src/main/ets/pages/PageName.ets`（124 个 `PAGE_XXX = "pages/..."`），字符串文案在 `entry/src/main/resources/base/element/string.json`。
 
 ## 两套路由机制并存（新增页面最容易踩的坑）

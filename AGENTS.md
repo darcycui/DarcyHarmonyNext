@@ -81,7 +81,7 @@ shared_library_context / static_library_common → 无依赖
 - `network/http/HttpHelper.ets`：`BASE_HTTP_URL`、`doGet`、`doPost` 封装；接口 URL 集中在 `network/http/url/Urls.ets`（`UrlUtil` 负责 URL 截取）。
 - `network/http/interceptor/`：`HttpInterceptorManager` + 请求拦截实现（`TokenRequestImpl`/`EncryptRequestImpl`/`LogRequestImpl`）与响应拦截实现（`DecryptResponseImpl`/`NeedAuthResponseImpl`/`LogResponseImpl`）。
 - `network/http/ssl/HttpCertHelper.ets`：自签名证书初始化（`initSelfCert`），证书锁定见 `HttpsCertPinPage`。
-- `network/websocket/`：`WebSocket.ets` + `Heartbeat.ets`（连接与心跳）、`server/Websockets.ets`、`stomp/StompClient.ets` + `StompFrame.ets`（STOMP 协议）、`stomp/StompDestinations.ets`（服务端目的地址常量）、`stomp/StompCipherUtil.ets`（帧体 AES-256-GCM 加解密，AAD 前缀 `WS:` 取帧头 url）。
+- `network/websocket/`：`WebSocket.ets` + `Heartbeat.ets`（连接与心跳）、`server/Websockets.ets`、`stomp/StompClient.ets` + `StompFrame.ets`（STOMP 协议）、`stomp/StompDestinations.ets`（服务端目的地址常量）、`stomp/StompCipherUtil.ets`（帧体 AES-256-GCM 加解密，AAD 前缀 `WS:` 取帧头 url）；`utils/StompTimeUtil.ets`（服务端 `yyyy-MM-dd HH:mm:ss.SSS` 时间格式化/解析/入库归一化）。
 - `network/parser/JsonParser.ets`：JSON 解析封装；`storage/memory/TokenManager.ets`：内存 Token 管理。
 - `network/models/`：请求 DTO（Login/Register/Conversation/Friend/X3DH 等 20+）与响应实体（Pageable、Sort 等）；`models/MessageBean.ets` 为聊天消息模型。
 
@@ -479,6 +479,7 @@ ohpm install
 - `intent/ChatIntent.ets`、`state/ChatState.ets`、`reducer/ChatReducer.ets`、`viewmodel/ChatEntryViewModel.ets`、`repository/ChatRepository.ets`。
 - STOMP 聊天链路：`repository/ChatSocketRepository.ets`（连接/订阅/收发编排，复用 library_network 的 `StompClient`）、`repository/ChatSocketCodec.ets`（帧体传输加解密 + JSON 编解码）、`repository/ChatSocketMapper.ets`（SEND 帧头、`STOMPMessage`、已读状态纯逻辑映射）。
 - 链路时序：`ChatEntryPage` 消息加载后经 `ConnectChatSocketIntent` 建连并订阅 `/user/queue/message`、`/user/queue/message/read`、`/topic/message`（订阅已建立，主题消息业务不在范围）；收到消息后 `saveReceivedMessage` 落库并回送已读状态；`aboutToDisappear` 发送 `DisconnectChatSocketIntent` 断开；连接状态记录在 `ChatState.socketConnected`。
+- 服务端对齐要点：协议身份字段（`senderName`/`receiverName`、已读 `targetName`/`fromUserName`）统一使用 username，UI 展示用 `nickname || username`，路由参数透传 `targetUsername`；`sendTime` 用服务端格式 `yyyy-MM-dd HH:mm:ss.SSS`，接收归一化为 epoch 入库；发送私聊前校验最终 SEND 帧（固定 `receipt: receipt-<msgId>` 头）≤128KB，超限/未连接/加密失败阻止落库并报错；`StompClient` 在未 CONNECTED 阶段收到 ERROR 时 reject connect 并停止自动重连；WebSocket 握手头带 Authorization，wss 时传 `caPath`；RECEIPT 仅视为传输层已接收。
 - `usecase/LoadChatMessagesUseCase.ets`、`usecase/SendChatMessageUseCase.ets`；`datasource/ChatDataSource.ets`、`views/ChatItemComponent.ets`。
 
 **contact/**（22）
