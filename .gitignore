@@ -10,4 +10,6 @@ oh_modules
 /.clang-tidy
 **/.test
 /.appanalyzer
+/.cache/
+*.lnk
 .pi/
